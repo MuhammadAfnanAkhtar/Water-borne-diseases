@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DSEWP — Disease Surveillance and Early-Warning Platform</title>
+  <!-- Tailwind CSS via allowlisted CDN -->
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy-900: #10243A;
+      --navy-800: #142B45;
+      --teal-600: #0D9488;
+      --teal-500: #14B8A6;
+      --cyan-400: #22D3EE;
+      --risk-critical: #DC2626;
+      --risk-high: #EA580C;
+      --risk-moderate: #D97706;
+      --risk-low: #16A34A;
+      --risk-info: #2563EB;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    h1, h2, h3, h4, h5, h6, .font-heading {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-mono-data {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+    /* Transitions */
+    .view-panel { display: none; }
+    .view-panel.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Map node pulse */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      50% { transform: scale(1.3); opacity: 0.2; }
+      100% { transform: scale(0.95); opacity: 0.8; }
+    }
+    .pulse-hotspot {
+      animation: pulse-ring 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-[#F5F8FC] dark:bg-[#0B1522] text-[#10243A] dark:text-[#F8FAFC] min-h-screen flex flex-col transition-colors duration-200 antialiased selection:bg-[#0D9488] selection:text-white">
+
+  <!-- ========================================================================= -->
+  <!-- TOP INSTITUTIONAL STATUS BANNER -->
+  <!-- ========================================================================= -->
+  <div class="bg-[#10243A] text-white border-b border-[#1E3550] text-[11px] font-medium py-1.5 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-2 z-50">
+    <div class="flex items-center gap-3">
+      <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold uppercase tracking-wider text-[10px]">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> SYSTEM OPERATIONAL
+      </span>
+      <span class="text-slate-300 hidden md:inline">National Health Surveillance Grid · Pilot Pathogens: <strong>Malaria</strong> & <strong>Typhoid</strong></span>
+      <span class="text-slate-400">|</span>
+      <span class="text-slate-300 text-xs font-mono-data">Sentinel Facilities: 15 Monitored</span>
+    </div>
+    <div class="flex items-center gap-4 text-slate-300">
+      <div class="hidden sm:flex items-center gap-1.5 bg-[#142B45] px-2.5 py-0.5 rounded border border-[#1E3550]">
+        <span class="text-slate-400">Demonstration Context:</span>
+        <span class="text-cyan-300 font-semibold">Pakistan Public Health (Synthetic)</span>
+      </div>
+      <button onclick="toggleTheme()" class="hover:text-white transition flex items-center gap-1 text-xs" title="Toggle Theme">
+        <span id="themeIcon">🌙</span> <span id="themeText" class="hidden sm:inline">Dark</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- GLOBAL HEADER & NAVIGATION -->
+  <!-- ========================================================================= -->
+  <header class="bg-white dark:bg-[#112032] border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 shadow-sm transition-colors">
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateTo('portal-home')">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#10243A] via-[#142B45] to-[#0D9488] flex items-center justify-center text-white shadow-md shadow-teal-900/20">
+          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-heading font-extrabold text-lg text-[#10243A] dark:text-white tracking-tight">DSEWP</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#E6F7F4] dark:bg-teal-900/50 text-[#0D9488] dark:text-teal-300 uppercase tracking-wide">Enterprise</span>
+          </div>
+          <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400 tracking-tight leading-none hidden sm:block">Disease Surveillance & Early-Warning Platform</p>
+        </div>
+      </div>
+
+      <!-- Domain Navigation Tabs (Public vs Application) -->
+      <nav class="hidden lg:flex items-center gap-1 bg-slate-100 dark:bg-[#16273C] p-1 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs font-semibold">
+        <button onclick="navigateTo('portal-home')" id="nav-btn-portal" class="nav-domain-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition active bg-white dark:bg-[#112032] shadow-sm text-[#0D9488] dark:text-teal-400">
+          Public Portal
+        </button>
+        <button onclick="navigateTo('portal-about')" class="nav-domain-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+          About
+        </button>
+        <button onclick="navigateTo('portal-diseases')" class="nav-domain-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+          Pathogen Intelligence
+        </button>
+        <button onclick="navigateTo('portal-resources')" class="nav-domain-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+          Resources
+        </button>
+        <button onclick="navigateTo('portal-contact')" class="nav-domain-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition">
+          Contact
+        </button>
+        <span class="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-1"></span>
+        <button onclick="navigateTo('dashboard')" id="nav-btn-app" class="nav-domain-btn px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:text-slate-900 transition flex items-center gap-1.5 font-bold">
+          <svg class="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+          </svg>
+          Command Center
+        </button>
+      </nav>
+
+      <!-- Right Utility Bar: Quick Switcher, Notification Bell & User Profile -->
+      <div class="flex items-center gap-3">
+        
+        <!-- Live Role Simulator Switcher -->
+        <div class="hidden md:flex items-center gap-2 bg-[#EAF4FA] dark:bg-[#16273C] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+          <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Role View:</span>
+          <select id="roleSelector" onchange="switchRole(this.value)" class="bg-transparent text-xs font-bold text-[#10243A] dark:text-cyan-400 focus:outline-none cursor-pointer">
+            <option value="admin">Super Administrator</option>
+            <option value="surveillance">Surveillance Officer</option>
+            <option value="investigator">Field Investigator</option>
+            <option value="executive">Executive (Read-Only)</option>
+          </select>
+        </div>
+
+        <!-- Notification Trigger with Unread Pulse -->
+        <button onclick="toggleNotificationDrawer()" class="relative p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Institutional Notifications">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white dark:ring-slate-900 animate-ping"></span>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500"></span>
+        </button>
+
+        <!-- Login / User Button -->
+        <div id="authHeaderContainer">
+          <button onclick="navigateTo('auth-login')" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+            </svg>
+            Staff Login
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================= -->
+  <!-- MAIN ROUTED CONTENT PANELS (Interactive Single Page Navigation) -->
+  <!-- ========================================================================= -->
+  <main class="flex-1 flex flex-col">
+
+    <!-- ======================================================================= -->
+    <!-- VIEW A1: PUBLIC PORTAL HOMEPAGE -->
+    <!-- ======================================================================= -->
+    <section id="view-portal-home" class="view-panel active">
+      
+      <!-- Hero Banner -->
+      <div class="relative bg-gradient-to-br from-[#10243A] via-[#142B45] to-[#0D9488] text-white overflow-hidden py-16 sm:py-24 px-4 sm:px-6">
+        <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#22D3EE_1px,transparent_1px)] [background-size:16px_16px]"></div>
+        <div class="max-w-6xl mx-auto relative z-10 text-center sm:text-left grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          
+          <div class="lg:col-span-7 space-y-6">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-400/10 border border-cyan-400/30 text-cyan-300 text-xs font-semibold">
+              <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+              Early-Warning Epidemic Decision Support System
+            </div>
+            
+            <h1 class="font-heading font-extrabold text-3xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.15]">
+              Smarter Disease Surveillance. <br class="hidden sm:inline">
+              <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-cyan-300 to-white">Earlier Public Health Action.</span>
+            </h1>
+            
+            <p class="text-base sm:text-lg text-slate-300 max-w-2xl leading-relaxed">
+              DSEWP continuously captures facility-level case submissions, detects anomalous epidemiological spikes, identifies geographic transmission hotspots, and empowers health directors to dispatch containment teams before outbreaks escalate.
+            </p>
+            
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4 pt-2">
+              <button onclick="navigateTo('auth-login')" class="px-6 py-3.5 rounded-xl bg-[#0D9488] hover:bg-[#14B8A6] text-white font-bold text-sm shadow-lg shadow-teal-900/30 transition flex items-center gap-2">
+                <span>Access Secure Platform</span>
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+              </button>
+              <button onclick="navigateTo('dashboard')" class="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm backdrop-blur border border-white/20 transition flex items-center gap-2">
+                <span>Explore Live Prototype</span>
+                <span class="px-1.5 py-0.2 rounded text-[10px] bg-cyan-400 text-slate-900 font-bold uppercase">Demo</span>
+              </button>
+            </div>
+
+            <!-- Trust Badges -->
+            <div class="pt-6 border-t border-white/10 flex flex-wrap items-center justify-center sm:justify-start gap-6 text-xs text-slate-300">
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                <span>Automated Validation</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-cyan-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                <span>Sub-Minute Trigger Latency</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                <span>Cryptographic Audit Trails</span>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Hero Graphic: Live Interactive Dashboard Teaser Card -->
+          <div class="lg:col-span-5 relative">
+            <div class="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-2xl space-y-4">
+              <div class="flex items-center justify-between pb-3 border-b border-white/10">
+                <div class="flex items-center gap-2">
+                  <div class="w-3 h-3 rounded-full bg-red-400 animate-ping"></div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Active Warning Signal</span>
+                </div>
+                <span class="text-[11px] font-mono-data text-slate-300">ID: ALT-2026-MAL-004</span>
+              </div>
+
+              <div>
+                <h4 class="font-heading font-bold text-lg text-white">Malaria Rapid Cluster Surge</h4>
+                <p class="text-xs text-slate-300">District: <strong>Lahore (Punjab)</strong> · Monitored Baseline Exceeded</p>
+              </div>
+
+              <!-- Mini Signal Graph -->
+              <div class="bg-[#10243A]/80 p-4 rounded-xl border border-white/10 space-y-2">
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-400">Current Week Observed:</span>
+                  <span class="font-mono-data font-bold text-red-400 text-sm">70 Cases (+100.0%)</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-400">2-Week Moving Baseline:</span>
+                  <span class="font-mono-data text-slate-300 text-xs">35 Cases (Jan: 30 · Feb: 40)</span>
+                </div>
+                <!-- Progress bar comparison -->
+                <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden flex">
+                  <div class="bg-teal-500 h-full" style="width: 50%" title="Baseline: 35"></div>
+                  <div class="bg-red-500 h-full" style="width: 50%" title="Surge: +35"></div>
+                </div>
+                <div class="flex justify-between text-[10px] text-slate-400 pt-1">
+                  <span>Baseline Threshold</span>
+                  <span class="text-red-400 font-bold">Critical Breach (+100%)</span>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 text-center text-xs">
+                <div class="bg-white/5 p-2 rounded-lg border border-white/10">
+                  <span class="block text-[10px] text-slate-400 uppercase">Primary Pathogen</span>
+                  <span class="font-bold text-teal-300">P. falciparum</span>
+                </div>
+                <div class="bg-white/5 p-2 rounded-lg border border-white/10">
+                  <span class="block text-[10px] text-slate-400 uppercase">Field Response</span>
+                  <span class="font-bold text-amber-300">Investigation Assigned</span>
+                </div>
+              </div>
+
+              <button onclick="navigateTo('alerts')" class="w-full py-2.5 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 border border-teal-400/40 text-teal-200 text-xs font-bold transition flex items-center justify-center gap-2">
+                <span>View Full Epidemiological Dossier</span>
+                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Surveillance Statistics Ticker Ribbon -->
+      <div class="bg-white dark:bg-[#112032] border-b border-slate-200 dark:border-slate-800 py-6 px-4 sm:px-6">
+        <div class="max-w-6xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-6">
+          <div class="text-center sm:text-left border-r border-slate-100 dark:border-slate-800 last:border-0 pr-4">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Validated Case Reports</span>
+            <span class="font-heading font-extrabold text-2xl sm:text-3xl text-[#10243A] dark:text-white font-mono-data">300</span>
+            <span class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold block">100% Schema Compliant</span>
+          </div>
+          <div class="text-center sm:text-left border-r border-slate-100 dark:border-slate-800 last:border-0 pr-4">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Monitored Districts</span>
+            <span class="font-heading font-extrabold text-2xl sm:text-3xl text-[#0D9488] dark:text-teal-400 font-mono-data">15</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 block">5 Administrative Clusters</span>
+          </div>
+          <div class="text-center sm:text-left border-r border-slate-100 dark:border-slate-800 last:border-0 pr-4">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Early Warnings Triggered</span>
+            <span class="font-heading font-extrabold text-2xl sm:text-3xl text-orange-600 dark:text-orange-400 font-mono-data">2</span>
+            <span class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold block">Active Field Investigations</span>
+          </div>
+          <div class="text-center sm:text-left">
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Forecast Horizon</span>
+            <span class="font-heading font-extrabold text-2xl sm:text-3xl text-cyan-600 dark:text-cyan-400 font-mono-data">30 Days</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400 block">ARIMA & Moving Average</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pathogen Dossiers: Malaria & Typhoid Detailed Section -->
+      <div class="max-w-6xl mx-auto py-16 px-4 sm:px-6 space-y-12">
+        <div class="text-center max-w-2xl mx-auto space-y-3">
+          <span class="text-xs font-bold text-[#0D9488] uppercase tracking-wider">Primary Surveillance Focus</span>
+          <h2 class="font-heading font-extrabold text-3xl text-[#10243A] dark:text-white">Malaria & Typhoid Early-Warning Intelligence</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400">
+            DSEWP applies differentiated epidemiological models to vector-borne and water-borne pathogens, aligning surveillance parameters with WHO technical guidelines.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <!-- Malaria Card -->
+          <div class="bg-white dark:bg-[#112032] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 flex items-center justify-center font-bold text-lg">
+                  M
+                </div>
+                <div>
+                  <h3 class="font-heading font-bold text-lg text-[#10243A] dark:text-white">Malaria Surveillance (*Plasmodium*)</h3>
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Vector-Borne Transmission (*Anopheles*)</span>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 dark:bg-teal-900/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">Vector Model</span>
+            </div>
+
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Monitored primarily through microscopy and Rapid Diagnostic Tests (RDT). Early-warning algorithms track post-monsoon precipitation lags, comparing 2-period historical moving averages to detect localized transmission acceleration.
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#16273C] border border-slate-100 dark:border-slate-800">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">Standard Rule</span>
+                <span class="font-bold text-slate-800 dark:text-slate-200">≥100% Surge vs 2-Wk Avg</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#16273C] border border-slate-100 dark:border-slate-800">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">High Risk Hotspot</span>
+                <span class="font-bold text-teal-600 dark:text-teal-400">Lahore (DEMO_D01)</span>
+              </div>
+            </div>
+
+            <button onclick="navigateTo('analytics')" class="w-full py-2.5 rounded-xl text-xs font-bold text-[#0D9488] bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 transition text-center block">
+              View Malaria Longitudinal Trends &rarr;
+            </button>
+          </div>
+
+          <!-- Typhoid Card -->
+          <div class="bg-white dark:bg-[#112032] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition space-y-4">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-cyan-50 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300 flex items-center justify-center font-bold text-lg">
+                  T
+                </div>
+                <div>
+                  <h3 class="font-heading font-bold text-lg text-[#10243A] dark:text-white">Typhoid Fever (*Salmonella Typhi*)</h3>
+                  <span class="text-xs text-slate-500 dark:text-slate-400">Water-Borne & Enteric Transmission</span>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-50 dark:bg-cyan-900/50 text-cyan-700 dark:text-cyan-300 border border-cyan-200 dark:border-cyan-800">Water-Borne Model</span>
+            </div>
+
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              Monitored through blood culture isolation and clinical presentations. Surveillance focuses on municipal water supply contamination signals and extensively drug-resistant (XDR) strain tracking across dense urban union councils.
+            </p>
+
+            <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#16273C] border border-slate-100 dark:border-slate-800">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">Standard Rule</span>
+                <span class="font-bold text-slate-800 dark:text-slate-200">Absolute Threshold ≥120 Cases</span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#16273C] border border-slate-100 dark:border-slate-800">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">High Risk Hotspot</span>
+                <span class="font-bold text-cyan-600 dark:text-cyan-400">Faisalabad (DEMO_D02)</span>
+              </div>
+            </div>
+
+            <button onclick="navigateTo('analytics')" class="w-full py-2.5 rounded-xl text-xs font-bold text-cyan-700 dark:text-cyan-400 bg-cyan-50 dark:bg-cyan-950/40 hover:bg-cyan-100 dark:hover:bg-cyan-900/60 transition text-center block">
+              View Typhoid Cluster Analytics &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- How It Works: Pipeline Architecture Flow -->
+        <div class="bg-slate-50 dark:bg-[#142337] rounded-3xl p-8 border border-slate-200/80 dark:border-slate-800 space-y-6">
+          <div class="text-center max-w-xl mx-auto space-y-2">
+            <h3 class="font-heading font-extrabold text-2xl text-[#10243A] dark:text-white">Five-Stage Early Warning Lifecycle</h3>
+            <p class="text-xs text-slate-600 dark:text-slate-400">From facility-level case encounter to field containment response.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-4">
+            <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-900/60 text-teal-700 dark:text-teal-300 mx-auto flex items-center justify-center font-bold text-xs">1</div>
+              <h4 class="font-heading font-bold text-xs text-slate-900 dark:text-white">Data Ingestion</h4>
+              <p class="text-[11px] text-slate-500">Sentinel clinics upload standardized weekly report batches.</p>
+            </div>
+            <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-900/60 text-teal-700 dark:text-teal-300 mx-auto flex items-center justify-center font-bold text-xs">2</div>
+              <h4 class="font-heading font-bold text-xs text-slate-900 dark:text-white">Auto Validation</h4>
+              <p class="text-[11px] text-slate-500">Schema verification, duplicate prevention & geo check.</p>
+            </div>
+            <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-teal-100 dark:bg-teal-900/60 text-teal-700 dark:text-teal-300 mx-auto flex items-center justify-center font-bold text-xs">3</div>
+              <h4 class="font-heading font-bold text-xs text-slate-900 dark:text-white">Rule Evaluation</h4>
+              <p class="text-[11px] text-slate-500">Algorithmic detection of baseline threshold breaches.</p>
+            </div>
+            <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-orange-100 dark:bg-orange-900/60 text-orange-700 dark:text-orange-300 mx-auto flex items-center justify-center font-bold text-xs">4</div>
+              <h4 class="font-heading font-bold text-xs text-slate-900 dark:text-white">Early Warnings</h4>
+              <p class="text-[11px] text-slate-500">Tiered alert dispatch to District Health Officers.</p>
+            </div>
+            <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-center space-y-2">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 mx-auto flex items-center justify-center font-bold text-xs">5</div>
+              <h4 class="font-heading font-bold text-xs text-slate-900 dark:text-white">Investigation</h4>
+              <p class="text-[11px] text-slate-500">Field response tracking, diagnostics & containment closure.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW A2: ABOUT DSEWP -->
+    <!-- ======================================================================= -->
+    <section id="view-portal-about" class="view-panel">
+      <div class="max-w-4xl mx-auto py-12 px-4 sm:px-6 space-y-8">
+        <div class="space-y-3">
+          <span class="text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">Institutional Overview</span>
+          <h1 class="font-heading font-extrabold text-3xl sm:text-4xl text-[#10243A] dark:text-white">About the Disease Surveillance & Early-Warning Platform</h1>
+          <p class="text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            DSEWP is a specialized public health informatics system engineered to transition public health departments from reactive outbreak management to proactive, data-driven prevention.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="font-heading font-bold text-base text-[#10243A] dark:text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-teal-500"></span> Core Mission
+            </h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              To minimize morbidity and mortality from communicable diseases by equipping surveillance officers, epidemiologists, and field investigators with early warning thresholds and actionable spatial intelligence.
+            </p>
+          </div>
+          <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+            <h3 class="font-heading font-bold text-base text-[#10243A] dark:text-white flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-cyan-500"></span> Data Minimization & Privacy
+            </h3>
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+              All reporting adheres to privacy-by-design standards. Personal health identifiers (PHI) are strictly abstracted into cohort indicators (e.g. age bracket, reporting facility) without storing patient names or national identity numbers.
+            </p>
+          </div>
+        </div>
+
+        <div class="bg-slate-100 dark:bg-[#142337] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-3">
+          <h4 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Academic & Research Alignment</h4>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+            Engineered as a capstone public health software engineering platform for university final-year project evaluation (CS619). Incorporates ISO 27001 data governance practices, PostgreSQL relational modeling, and WHO Integrated Disease Surveillance and Response (IDSR) guidelines.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW A4: DISEASE INFORMATION (Malaria & Typhoid Dossiers) -->
+    <!-- ======================================================================= -->
+    <section id="view-portal-diseases" class="view-panel">
+      <div class="max-w-5xl mx-auto py-12 px-4 sm:px-6 space-y-8">
+        <div>
+          <span class="text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider">Pathogen Technical Dossiers</span>
+          <h1 class="font-heading font-extrabold text-3xl text-[#10243A] dark:text-white">Surveillance Protocols for Malaria and Typhoid</h1>
+        </div>
+
+        <div class="space-y-6">
+          <!-- Malaria technical guide -->
+          <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h3 class="font-heading font-bold text-lg text-teal-700 dark:text-teal-400">1. Malaria (*Plasmodium vivax / Plasmodium falciparum*)</h3>
+              <span class="text-xs font-mono-data bg-teal-50 dark:bg-teal-900/40 text-teal-700 dark:text-teal-300 px-2.5 py-1 rounded">ICD-11: 1F40</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div>
+                <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Standard Case Definition</span>
+                <p class="text-slate-600 dark:text-slate-400">Patient presenting with acute paroxysmal fever, chills, and diaphoresis, confirmed via Giemsa-stained blood microscopy or approved antigen RDT.</p>
+              </div>
+              <div>
+                <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Surveillance Trigger Threshold</span>
+                <p class="text-slate-600 dark:text-slate-400">Percentage Increase Rule: $\ge 100\%$ rise in weekly confirmed cases against the trailing 2-period moving average in any sentinel district.</p>
+              </div>
+              <div>
+                <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Recommended Response Protocol</span>
+                <p class="text-slate-600 dark:text-slate-400">Immediate entomological vector survey, IRS indoor residual spraying deployment, and distribution of long-lasting insecticidal nets (LLINs).</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Typhoid technical guide -->
+          <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <h3 class="font-heading font-bold text-lg text-cyan-700 dark:text-cyan-400">2. Typhoid Fever (*Salmonella enterica serovar Typhi*)</h3>
+              <span class="text-xs font-mono-data bg-cyan-50 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300 px-2.5 py-1 rounded">ICD-11: 1A07</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div>
+                <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Standard Case Definition</span>
+                <p class="text-slate-600 dark:text-slate-400">Patient presenting with step-ladder fever (>38°C for $\ge 3$ days), malaise, headache, and abdominal discomfort, confirmed by blood or stool culture isolation.</p>
+              </div>
+              <div>
+                <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Surveillance Trigger Threshold</span>
+                <p class="text-slate-600 dark:text-slate-400">Absolute Threshold Rule: $\ge 120$ confirmed cases in a single epidemiological reporting period across all facilities within a district.</p>
+              </div>
+              <div>
+                <span class="font-bold text-slate-800 dark:text-slate-200 block mb-1">Recommended Response Protocol</span>
+                <p class="text-slate-600 dark:text-slate-400">Municipal water quality microbial testing, sanitary inspection of local distribution pipelines, and targeted typhoid conjugate vaccine (TCV) ring vaccination.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW A5 & A6: RESOURCES & CONTACT -->
+    <!-- ======================================================================= -->
+    <section id="view-portal-resources" class="view-panel">
+      <div class="max-w-4xl mx-auto py-12 px-4 sm:px-6 space-y-6">
+        <h1 class="font-heading font-extrabold text-3xl text-[#10243A] dark:text-white">Epidemiological Guidelines & Resources</h1>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="p-4 bg-white dark:bg-[#112032] border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+            <span class="font-bold text-slate-900 dark:text-white block text-sm">WHO IDSR Manual (Technical Reference)</span>
+            <p class="text-slate-500">Standardized case reporting definitions and weekly epidemiological reporting procedures.</p>
+            <span class="text-teal-600 font-bold block pt-1">Download Technical Guide (PDF)</span>
+          </div>
+          <div class="p-4 bg-white dark:bg-[#112032] border border-slate-200 dark:border-slate-800 rounded-xl space-y-2">
+            <span class="font-bold text-slate-900 dark:text-white block text-sm">Batch Ingestion CSV Template</span>
+            <p class="text-slate-500">Standardized column headers and codes for facility weekly surveillance uploads.</p>
+            <span class="text-teal-600 font-bold block pt-1">Download CSV Template (3.2 KB)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-portal-contact" class="view-panel">
+      <div class="max-w-xl mx-auto py-12 px-4 sm:px-6 space-y-6">
+        <h1 class="font-heading font-extrabold text-3xl text-[#10243A] dark:text-white">Institutional Contact & Support</h1>
+        <form onsubmit="event.preventDefault(); alert('Inquiry recorded in secure communication queue.');" class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Official Email Address</label>
+            <input type="email" value="officer@health.gov.pk" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Inquiry Department</label>
+            <select class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              <option>Surveillance Integration Team</option>
+              <option>Technical System Support</option>
+              <option>Epidemiological Research Group</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Message</label>
+            <textarea rows="3" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900" placeholder="State your inquiry or data integration request..."></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 bg-[#0D9488] text-white font-bold rounded-lg hover:bg-teal-700 transition">
+            Submit Institutional Message
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW B: AUTHENTICATION (SPLIT-SCREEN LOGIN) -->
+    <!-- ======================================================================= -->
+    <section id="view-auth-login" class="view-panel">
+      <div class="min-h-[calc(100vh-64px)] grid grid-cols-1 lg:grid-cols-12 bg-white dark:bg-[#0B1522]">
+        
+        <!-- Left Branding Panel -->
+        <div class="lg:col-span-5 bg-gradient-to-br from-[#10243A] via-[#142B45] to-[#0D9488] p-8 sm:p-12 text-white flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#22D3EE_1px,transparent_1px)] [background-size:20px_20px]"></div>
+          
+          <div class="relative z-10 space-y-4">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-cyan-400"></span>
+              <span class="font-heading font-extrabold text-xl tracking-tight">DSEWP GATEWAY</span>
+            </div>
+            <h2 class="font-heading font-extrabold text-3xl sm:text-4xl leading-tight">
+              Secure Surveillance Access Portal
+            </h2>
+            <p class="text-xs text-slate-300 leading-relaxed max-w-sm">
+              Role-restricted public health gateway for authorized District Health Officers, Field Epidemiologists, and National Central Analysts.
+            </p>
+          </div>
+
+          <!-- Institutional Credentials Guide for Demo -->
+          <div class="relative z-10 bg-white/10 backdrop-blur-sm p-4 rounded-xl border border-white/20 text-xs space-y-2">
+            <span class="font-bold text-cyan-300 uppercase tracking-wider text-[10px] block">Demo Credentials Switcher:</span>
+            <div class="space-y-1 font-mono-data text-[11px] text-slate-200">
+              <div class="cursor-pointer hover:text-white" onclick="populateDemoLogin('demo_superadmin', 'demo_pass')">
+                &bull; <strong>demo_superadmin</strong> (Super Admin)
+              </div>
+              <div class="cursor-pointer hover:text-white" onclick="populateDemoLogin('demo_district_officer_D01', 'demo_pass')">
+                &bull; <strong>demo_district_officer_D01</strong> (Surveillance)
+              </div>
+              <div class="cursor-pointer hover:text-white" onclick="populateDemoLogin('demo_central_analyst', 'demo_pass')">
+                &bull; <strong>demo_central_analyst</strong> (Analyst)
+              </div>
+            </div>
+            <span class="text-[10px] text-slate-400 block pt-1">Click any role to autofill. Passwords read from $env:DEMO_PASSWORD.</span>
+          </div>
+
+          <div class="relative z-10 text-[11px] text-slate-400">
+            &copy; 2026 National Health Information Systems Framework. All activity audited.
+          </div>
+        </div>
+
+        <!-- Right Login Form Panel -->
+        <div class="lg:col-span-7 p-8 sm:p-16 flex items-center justify-center">
+          <div class="w-full max-w-md space-y-6">
+            <div class="space-y-2">
+              <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Institutional Sign In</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Enter your official public health workstation credentials.</p>
+            </div>
+
+            <form onsubmit="handleLoginSubmit(event)" class="space-y-4 text-xs">
+              <div>
+                <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Username / Health ID</label>
+                <input id="loginUsername" type="text" required value="demo_superadmin" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#112032] text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 font-mono-data">
+              </div>
+
+              <div>
+                <div class="flex justify-between items-center mb-1">
+                  <label class="font-bold text-slate-700 dark:text-slate-300">Password</label>
+                  <a href="#" onclick="alert('Password reset link sent to registered institutional email.')" class="text-teal-600 dark:text-teal-400 font-semibold hover:underline text-[11px]">Forgot password?</a>
+                </div>
+                <input id="loginPassword" type="password" required value="demo_pass" class="w-full p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#112032] text-slate-900 dark:text-white focus:ring-2 focus:ring-teal-500 font-mono-data">
+              </div>
+
+              <div class="flex items-center justify-between text-[11px]">
+                <label class="flex items-center gap-2 cursor-pointer text-slate-600 dark:text-slate-400">
+                  <input type="checkbox" checked class="rounded border-slate-300 text-teal-600 focus:ring-teal-500">
+                  <span>Remember verified workstation</span>
+                </label>
+                <span class="text-slate-400">Session: 8 Hours</span>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-sm shadow-md shadow-teal-900/20 transition flex items-center justify-center gap-2">
+                <span>Sign In to Surveillance Console</span>
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+              </button>
+            </form>
+
+            <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/50 text-[11px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
+              <svg class="w-4 h-4 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <span><strong>Access Control Notice:</strong> This terminal is monitored. Unauthorized attempts to query patient records or tamper with alert thresholds trigger automated security lockout.</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ======================================================================= -->
+    <!-- VIEW C/D: AUTHENTICATED DASHBOARD APPLICATION SHELL -->
+    <!-- ======================================================================= -->
+    <section id="view-app-shell" class="view-panel">
+      <div class="max-w-[1720px] mx-auto flex flex-col md:flex-row min-h-[calc(100vh-64px)]">
+        
+        <!-- Fixed/Collapsible Sidebar Navigation (Part C) -->
+        <aside class="w-full md:w-64 bg-white dark:bg-[#112032] border-r border-slate-200 dark:border-slate-800 p-4 space-y-6 shrink-0">
+          
+          <!-- User Profile Chip -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#16273C] border border-slate-200 dark:border-slate-800 flex items-center gap-3">
+            <div id="sideUserAvatar" class="w-9 h-9 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-xs uppercase shadow-sm">
+              SA
+            </div>
+            <div class="overflow-hidden">
+              <span id="sideUserName" class="font-bold text-xs text-slate-900 dark:text-white block truncate">demo_superadmin</span>
+              <span id="sideUserRole" class="text-[10px] font-semibold text-teal-600 dark:text-teal-400 block truncate">Super Administrator</span>
+            </div>
+          </div>
+
+          <!-- Grouped Nav Items -->
+          <nav class="space-y-4 text-xs font-semibold">
+            
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">Overview</span>
+              <div class="mt-1 space-y-0.5">
+                <button onclick="switchAppTab('dashboard')" id="side-tab-dashboard" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-teal-700 dark:text-teal-400 bg-teal-50 dark:bg-teal-950/40 font-bold">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                  <span>Dashboard</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">Surveillance</span>
+              <div class="mt-1 space-y-0.5">
+                <button onclick="switchAppTab('cases')" id="side-tab-cases" class="side-nav-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    <span>Disease Cases</span>
+                  </span>
+                  <span class="px-1.5 py-0.2 rounded text-[10px] font-mono-data bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">300</span>
+                </button>
+                <button onclick="switchAppTab('ingestion')" id="side-tab-ingestion" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  <span>Data Ingestion & CSV</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">Intelligence</span>
+              <div class="mt-1 space-y-0.5">
+                <button onclick="switchAppTab('analytics')" id="side-tab-analytics" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
+                  <span>Trend Analytics</span>
+                </button>
+                <button onclick="switchAppTab('forecasting')" id="side-tab-forecasting" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                  <span>Predictive Forecasting</span>
+                </button>
+                <button onclick="switchAppTab('hotspots')" id="side-tab-hotspots" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                  <span>Geographic Hotspots</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">Response & Triage</span>
+              <div class="mt-1 space-y-0.5">
+                <button onclick="switchAppTab('alerts')" id="side-tab-alerts" class="side-nav-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <span class="flex items-center gap-2.5">
+                    <svg class="w-4 h-4 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>Early Warnings</span>
+                  </span>
+                  <span class="px-1.5 py-0.2 rounded text-[10px] font-bold bg-red-100 dark:bg-red-900/60 text-red-700 dark:text-red-300">2 Act</span>
+                </button>
+                <button onclick="switchAppTab('investigations')" id="side-tab-investigations" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                  <span>Investigations</span>
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 px-3">Administration</span>
+              <div class="mt-1 space-y-0.5">
+                <button onclick="switchAppTab('reports')" id="side-tab-reports" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>Reports & Builder</span>
+                </button>
+                <button onclick="switchAppTab('users')" id="side-tab-users" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                  <span>Users & Access</span>
+                </button>
+                <button onclick="switchAppTab('audit')" id="side-tab-audit" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>Audit Trail</span>
+                </button>
+                <button onclick="switchAppTab('components')" id="side-tab-components" class="side-nav-item w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                  <svg class="w-4 h-4 text-cyan-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"/></svg>
+                  <span>Design System Kit</span>
+                </button>
+              </div>
+            </div>
+
+          </nav>
+        </aside>
+
+        <!-- Main Dynamic Tab Workspace -->
+        <div class="flex-1 p-4 sm:p-8 space-y-8 overflow-y-auto">
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW D: DASHBOARDS (ROLE-ADAPTIVE) -->
+          <!-- ================================================================= -->
+          <div id="subview-dashboard" class="subview-content space-y-6">
+            
+            <!-- Dashboard Header & Role Status Banner -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h1 id="dashTitle" class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">National Surveillance Command Center</h1>
+                <p id="dashSubtitle" class="text-xs text-slate-500 dark:text-slate-400">Monitoring confirmed incidence, transmission baselines, and early warning threshold signals.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Period:</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white dark:bg-[#112032] border border-slate-200 dark:border-slate-800 text-xs font-mono-data font-bold text-slate-800 dark:text-slate-200">
+                  March 2023 (EPI-W12)
+                </span>
+                <button onclick="switchAppTab('ingestion')" class="px-3 py-1.5 rounded-lg bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                  <span>Batch Ingest</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Key Metric KPI Cards (Part D) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              
+              <!-- Total Disease Cases -->
+              <div class="bg-white dark:bg-[#112032] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Confirmed Cases</span>
+                  <div class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-300 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+                  </div>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <span class="font-heading font-extrabold text-3xl text-slate-900 dark:text-white font-mono-data">485</span>
+                  <span class="text-xs font-bold text-red-600 dark:text-red-400 font-mono-data">↑ +24.8%</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/60">
+                  <span>Malaria: <strong>215</strong></span>
+                  <span>Typhoid: <strong>270</strong></span>
+                </div>
+              </div>
+
+              <!-- Active Warnings -->
+              <div class="bg-white dark:bg-[#112032] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Early-Warning Alerts</span>
+                  <div class="w-8 h-8 rounded-lg bg-orange-50 dark:bg-orange-900/40 text-orange-600 dark:text-orange-300 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                  </div>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <span class="font-heading font-extrabold text-3xl text-orange-600 dark:text-orange-400 font-mono-data">2</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-700 uppercase">Action Req</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/60">
+                  <span class="text-red-600 font-semibold">1 Critical (Typhoid)</span>
+                  <span class="text-orange-600 font-semibold">1 High (Malaria)</span>
+                </div>
+              </div>
+
+              <!-- High Risk Outbreak Clusters -->
+              <div class="bg-white dark:bg-[#112032] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">High Risk Districts</span>
+                  <div class="w-8 h-8 rounded-lg bg-red-50 dark:bg-red-900/40 text-red-600 dark:text-red-300 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
+                  </div>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <span class="font-heading font-extrabold text-3xl text-slate-900 dark:text-white font-mono-data">2</span>
+                  <span class="text-xs font-semibold text-slate-500">of 15 Monitored</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/60">
+                  <span>Faisalabad (D02)</span>
+                  <span>Lahore (D01)</span>
+                </div>
+              </div>
+
+              <!-- Reporting Compliance Rate -->
+              <div class="bg-white dark:bg-[#112032] p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Reporting Compliance</span>
+                  <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </div>
+                </div>
+                <div class="flex items-baseline gap-2">
+                  <span class="font-heading font-extrabold text-3xl text-emerald-600 dark:text-emerald-400 font-mono-data">100%</span>
+                  <span class="text-xs text-slate-500">15 / 15 Submitted</span>
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800/60">
+                  <span>300 Facility Records</span>
+                  <span class="text-emerald-600 font-bold">0 Pending</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Active Alerts Priority Banner (Triage Action Anchor) -->
+            <div class="bg-gradient-to-r from-red-500/10 via-orange-500/10 to-transparent p-5 rounded-2xl border border-red-200 dark:border-red-900/50 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <div class="p-2 rounded-xl bg-red-600 text-white shrink-0 mt-0.5">
+                  <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-600 text-white uppercase">Critical Breaches Active</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400 font-mono-data">Detected during March 2023 evaluation</span>
+                  </div>
+                  <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white mt-1">
+                    Faisalabad Typhoid Surge (130 Cases &ge; 120 Limit) and Lahore Malaria Spike (+100.0%)
+                  </h3>
+                  <p class="text-xs text-slate-600 dark:text-slate-300">
+                    Both alert criteria have breached configured thresholds. Automated notifications dispatched to 4 designated health personnel.
+                  </p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 w-full lg:w-auto">
+                <button onclick="switchAppTab('alerts')" class="flex-1 lg:flex-none px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5">
+                  <span>Review & Dispatch Field Response</span>
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Dual Analytical Visualizations: Trajectory & District Breakdown -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              
+              <!-- SVG Bi-Disease Longitudinal Epidemiological Curve -->
+              <div class="lg:col-span-8 bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2">
+                  <div>
+                    <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Epidemiological Incidence Trajectory (Monthly Totals)</h3>
+                    <p class="text-xs text-slate-500">Comparative surveillance trend: Malaria vs. Typhoid across all facilities.</p>
+                  </div>
+                  <div class="flex items-center gap-4 text-xs font-semibold">
+                    <span class="flex items-center gap-1.5 text-teal-600 dark:text-teal-400">
+                      <span class="w-3 h-1 bg-teal-600 rounded"></span> Malaria
+                    </span>
+                    <span class="flex items-center gap-1.5 text-cyan-600 dark:text-cyan-400">
+                      <span class="w-3 h-1 bg-cyan-500 rounded"></span> Typhoid
+                    </span>
+                    <span class="flex items-center gap-1.5 text-red-500">
+                      <span class="w-3 h-0.5 bg-red-500 border-dashed border-b"></span> Alert Threshold
+                    </span>
+                  </div>
+                </div>
+
+                <!-- Handcrafted Data-Dense SVG Chart with Tooltip Concepts -->
+                <div class="w-full h-64 bg-slate-50 dark:bg-[#0E1A29] rounded-xl p-4 flex flex-col justify-between border border-slate-100 dark:border-slate-800 relative">
+                  <svg class="w-full h-full overflow-visible" viewBox="0 0 600 200" preserveAspectRatio="none">
+                    <!-- Horizontal Grid lines -->
+                    <line x1="40" y1="20" x2="580" y2="20" stroke="#94a3b8" stroke-dasharray="3,3" stroke-opacity="0.3" />
+                    <line x1="40" y1="70" x2="580" y2="70" stroke="#94a3b8" stroke-dasharray="3,3" stroke-opacity="0.3" />
+                    <line x1="40" y1="120" x2="580" y2="120" stroke="#94a3b8" stroke-dasharray="3,3" stroke-opacity="0.3" />
+                    <line x1="40" y1="170" x2="580" y2="170" stroke="#94a3b8" stroke-opacity="0.4" />
+                    
+                    <!-- Y Axis Labels -->
+                    <text x="5" y="24" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">150</text>
+                    <text x="5" y="74" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">100</text>
+                    <text x="12" y="124" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">50</text>
+                    <text x="20" y="174" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">0</text>
+
+                    <!-- Alert Threshold Line (120) -->
+                    <line x1="40" y1="50" x2="580" y2="50" stroke="#DC2626" stroke-width="1.5" stroke-dasharray="4,4" />
+                    <text x="490" y="45" fill="#DC2626" font-size="10" font-weight="bold" font-family="JetBrains Mono">Threshold: 120</text>
+
+                    <!-- Malaria Curve (Teal): Jan(30) -> Feb(40) -> Mar(70) -> Apr(15) -->
+                    <!-- Coordinates: X: Jan=100, Feb=240, Mar=380, Apr=520 -->
+                    <!-- Y mapping (0=170, 150=20): y = 170 - (val/150 * 150) = 170 - val -->
+                    <!-- Jan(30) -> Y=140; Feb(40) -> Y=130; Mar(70) -> Y=100; Apr(15) -> Y=155 -->
+                    <path d="M 100 140 L 240 130 L 380 100 L 520 155" fill="none" stroke="#0D9488" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="100" cy="140" r="4" fill="#0D9488" />
+                    <circle cx="240" cy="130" r="4" fill="#0D9488" />
+                    <circle cx="380" cy="100" r="6" fill="#0D9488" stroke="#ffffff" stroke-width="2" />
+                    <circle cx="520" cy="155" r="4" fill="#0D9488" />
+                    
+                    <!-- Typhoid Curve (Cyan): Jan(15) -> Feb(15) -> Mar(130) -> Apr(15) -->
+                    <!-- Jan(15) -> Y=155; Feb(15) -> Y=155; Mar(130) -> Y=40; Apr(15) -> Y=155 -->
+                    <path d="M 100 155 L 240 155 L 380 40 L 520 155" fill="none" stroke="#22D3EE" stroke-width="3" stroke-linecap="round" />
+                    <circle cx="100" cy="155" r="4" fill="#22D3EE" />
+                    <circle cx="240" cy="155" r="4" fill="#22D3EE" />
+                    <circle cx="380" cy="40" r="6" fill="#DC2626" stroke="#ffffff" stroke-width="2" />
+                    <circle cx="520" cy="155" r="4" fill="#22D3EE" />
+
+                    <!-- Annotations on March 2023 Spike -->
+                    <text x="360" y="28" fill="#DC2626" font-size="11" font-weight="bold" font-family="JetBrains Mono">130 Cases (Breach!)</text>
+                    <text x="390" y="95" fill="#0D9488" font-size="11" font-weight="bold" font-family="JetBrains Mono">70 Cases (+100%)</text>
+                  </svg>
+                  
+                  <!-- X Axis Labels -->
+                  <div class="flex justify-between px-12 pt-2 text-[11px] font-mono-data text-slate-500 border-t border-slate-200 dark:border-slate-800">
+                    <span>January 2023</span>
+                    <span>February 2023</span>
+                    <span class="font-bold text-slate-900 dark:text-white">March 2023 (Breach)</span>
+                    <span>April 2023</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- District Vulnerability Matrix Breakdown -->
+              <div class="lg:col-span-4 bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+                <div class="flex items-center justify-between pb-2">
+                  <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white">District Caseload Ranking</h3>
+                  <span class="text-[11px] font-semibold text-slate-400">March 2023</span>
+                </div>
+
+                <div class="space-y-3 text-xs">
+                  <!-- Faisalabad -->
+                  <div class="space-y-1">
+                    <div class="flex justify-between items-center font-medium">
+                      <span class="text-slate-800 dark:text-slate-200 font-bold">1. Faisalabad (DEMO_D02)</span>
+                      <span class="font-mono-data font-bold text-red-600">145 Cases</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-red-500 h-full rounded-full" style="width: 85%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                      <span>Typhoid: 130 · Malaria: 15</span>
+                      <span class="text-red-500 font-bold">High Outbreak Risk</span>
+                    </div>
+                  </div>
+
+                  <!-- Lahore -->
+                  <div class="space-y-1">
+                    <div class="flex justify-between items-center font-medium">
+                      <span class="text-slate-800 dark:text-slate-200 font-bold">2. Lahore (DEMO_D01)</span>
+                      <span class="font-mono-data font-bold text-orange-600">85 Cases</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-orange-500 h-full rounded-full" style="width: 55%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                      <span>Malaria: 70 · Typhoid: 15</span>
+                      <span class="text-orange-500 font-bold">Spike Threshold Breach</span>
+                    </div>
+                  </div>
+
+                  <!-- Rawalpindi -->
+                  <div class="space-y-1">
+                    <div class="flex justify-between items-center font-medium">
+                      <span class="text-slate-800 dark:text-slate-200">3. Rawalpindi (DEMO_D03)</span>
+                      <span class="font-mono-data text-slate-600 dark:text-slate-400">30 Cases</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-teal-500 h-full rounded-full" style="width: 20%"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                      <span>Baseline Level</span>
+                      <span class="text-emerald-500">Normal Range</span>
+                    </div>
+                  </div>
+
+                  <!-- Multan -->
+                  <div class="space-y-1">
+                    <div class="flex justify-between items-center font-medium">
+                      <span class="text-slate-800 dark:text-slate-200">4. Multan (DEMO_D04)</span>
+                      <span class="font-mono-data text-slate-600 dark:text-slate-400">30 Cases</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-teal-500 h-full rounded-full" style="width: 20%"></div>
+                    </div>
+                  </div>
+
+                  <!-- Gujranwala -->
+                  <div class="space-y-1">
+                    <div class="flex justify-between items-center font-medium">
+                      <span class="text-slate-800 dark:text-slate-200">5. Gujranwala (DEMO_D05)</span>
+                      <span class="font-mono-data text-slate-600 dark:text-slate-400">30 Cases</span>
+                    </div>
+                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                      <div class="bg-teal-500 h-full rounded-full" style="width: 20%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <button onclick="switchAppTab('hotspots')" class="w-full py-2 bg-slate-50 dark:bg-[#16273C] hover:bg-slate-100 text-slate-700 dark:text-slate-300 font-bold rounded-xl text-xs transition border border-slate-200 dark:border-slate-800">
+                  Open Geographic Hotspot Map &rarr;
+                </button>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW E: DISEASE CASES MANAGEMENT (Part E) -->
+          <!-- ================================================================= -->
+          <div id="subview-cases" class="subview-content space-y-6 hidden">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Disease Case Surveillance Ledger</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Aggregated and verified facility reports. Filterable by Pathogen, Administrative District, and Reporting Period.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="alert('Exporting filtered surveillance records as CSV...')" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#112032] text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-50 transition">
+                  Export CSV
+                </button>
+                <button onclick="openModal('modal-add-case')" class="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                  <span>Register Disease Case</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Ribbon -->
+            <div class="bg-white dark:bg-[#112032] p-4 rounded-2xl border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Pathogen Filter</label>
+                <select id="caseFilterDisease" onchange="filterCaseTable()" class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                  <option value="ALL">All Pathogens (Malaria & Typhoid)</option>
+                  <option value="FLU">Influenza / Malaria</option>
+                  <option value="COVID19">COVID-19 / Typhoid</option>
+                  <option value="MEASLES">Measles</option>
+                  <option value="DENGUE">Dengue</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">District Scope</label>
+                <select id="caseFilterDistrict" onchange="filterCaseTable()" class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                  <option value="ALL">All 5 Districts</option>
+                  <option value="DEMO_D01">Demo District 01 (Lahore)</option>
+                  <option value="DEMO_D02">Demo District 02 (Faisalabad)</option>
+                  <option value="DEMO_D03">Demo District 03 (Rawalpindi)</option>
+                  <option value="DEMO_D04">Demo District 04 (Multan)</option>
+                  <option value="DEMO_D05">Demo District 05 (Gujranwala)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Reporting Period</label>
+                <select id="caseFilterPeriod" onchange="filterCaseTable()" class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+                  <option value="ALL">All Periods (2023)</option>
+                  <option value="March 2023">March 2023 (Active Surge)</option>
+                  <option value="February 2023">February 2023</option>
+                  <option value="January 2023">January 2023</option>
+                  <option value="April 2023">April 2023</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 dark:text-slate-400 mb-1">Search Keywords</label>
+                <input type="text" id="caseSearchInput" onkeyup="filterCaseTable()" placeholder="Search facility, code..." class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-200">
+              </div>
+            </div>
+
+            <!-- Case Ledger Data Table -->
+            <div class="bg-white dark:bg-[#112032] border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-sm">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs" id="casesTable">
+                  <thead class="bg-slate-50 dark:bg-[#16273C] text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider text-[11px] border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-3 px-4">Case / Record ID</th>
+                      <th class="py-3 px-4">Pathogen</th>
+                      <th class="py-3 px-4">District</th>
+                      <th class="py-3 px-4">Reporting Facility</th>
+                      <th class="py-3 px-4">Period</th>
+                      <th class="py-3 px-4 text-right">Confirmed Cases</th>
+                      <th class="py-3 px-4 text-center">Status</th>
+                      <th class="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="caseTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                    <!-- Populated dynamically via JS -->
+                  </tbody>
+                </table>
+              </div>
+              <div class="p-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+                <span>Showing verified sentinel submissions (300 Total Records in PostgreSQL)</span>
+                <div class="flex items-center gap-1 font-mono-data">
+                  <button class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">Prev</button>
+                  <span class="px-2 font-bold text-slate-800 dark:text-white">Page 1 of 15</span>
+                  <button class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">Next</button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW F: DATA INGESTION & BATCH VALIDATION (Part F) -->
+          <!-- ================================================================= -->
+          <div id="subview-ingestion" class="subview-content space-y-6 hidden">
+            
+            <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+              <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Data Ingestion & Automated Schema Validation</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Pre-flight epidemiological validation pipeline. Detects schema mismatches, duplicate reports, boundary errors, and outlier counts prior to atomic DB commit.</p>
+            </div>
+
+            <!-- Drag and Drop Target Area -->
+            <div class="bg-white dark:bg-[#112032] border-2 border-dashed border-teal-500/40 dark:border-teal-500/30 rounded-3xl p-8 text-center space-y-4 hover:border-teal-500 transition">
+              <div class="w-14 h-14 rounded-2xl bg-teal-50 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 mx-auto flex items-center justify-center">
+                <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+              </div>
+              <div class="space-y-1">
+                <h3 class="font-heading font-bold text-base text-slate-900 dark:text-white">Upload Sentinel Facility Batch Data</h3>
+                <p class="text-xs text-slate-500">Drag & drop files or click to browse. Accepted formats: <strong>.CSV</strong>, <strong>.XLSX</strong></p>
+              </div>
+              <div class="flex items-center justify-center gap-3 pt-2">
+                <button onclick="simulateUploadValidation()" class="px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs shadow-sm transition">
+                  Select Batch File (e.g. weekly_cases_w12.csv)
+                </button>
+                <button onclick="alert('Downloading standardized CSV template...')" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#16273C] text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Download Standard Template
+                </button>
+              </div>
+            </div>
+
+            <!-- Ingestion Validation Results Card (Simulated Output) -->
+            <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                  <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Automated Validation Report: <span class="font-mono-data text-xs text-teal-600">batch_march2023_manifest.csv</span></h3>
+                </div>
+                <span class="px-2.5 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">Validation Passed (100%)</span>
+              </div>
+
+              <!-- Metrics -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                <div class="p-3 bg-slate-50 dark:bg-[#16273C] rounded-xl border border-slate-100 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 uppercase font-semibold block">Total Rows Evaluated</span>
+                  <span class="font-heading font-extrabold text-xl text-slate-900 dark:text-white font-mono-data">300</span>
+                </div>
+                <div class="p-3 bg-emerald-50 dark:bg-emerald-950/30 rounded-xl border border-emerald-100 dark:border-emerald-900/50">
+                  <span class="text-[11px] text-emerald-700 dark:text-emerald-400 uppercase font-semibold block">Valid Records</span>
+                  <span class="font-heading font-extrabold text-xl text-emerald-600 font-mono-data">300</span>
+                </div>
+                <div class="p-3 bg-slate-50 dark:bg-[#16273C] rounded-xl border border-slate-100 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 uppercase font-semibold block">Geographic Boundary Errors</span>
+                  <span class="font-heading font-extrabold text-xl text-slate-900 dark:text-white font-mono-data">0</span>
+                </div>
+                <div class="p-3 bg-slate-50 dark:bg-[#16273C] rounded-xl border border-slate-100 dark:border-slate-800">
+                  <span class="text-[11px] text-slate-500 uppercase font-semibold block">Duplicate Submissions</span>
+                  <span class="font-heading font-extrabold text-xl text-slate-900 dark:text-white font-mono-data">0</span>
+                </div>
+              </div>
+
+              <!-- Rule check ledger -->
+              <div class="text-xs space-y-2 pt-2">
+                <div class="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-[#16273C]">
+                  <span class="text-slate-700 dark:text-slate-300">✓ Foreign Key Consistency: All 15 Facilities mapped to valid District UUIDs</span>
+                  <span class="text-emerald-600 font-bold font-mono-data">PASSED</span>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-[#16273C]">
+                  <span class="text-slate-700 dark:text-slate-300">✓ Reporting Period Guard: Target period is active and verified</span>
+                  <span class="text-emerald-600 font-bold font-mono-data">PASSED</span>
+                </div>
+                <div class="flex items-center justify-between p-2 rounded bg-slate-50 dark:bg-[#16273C]">
+                  <span class="text-slate-700 dark:text-slate-300">✓ Value Bounds: All case counts &ge; 0 and death counts &le; case counts</span>
+                  <span class="text-emerald-600 font-bold font-mono-data">PASSED</span>
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button onclick="alert('Batch committed successfully to PostgreSQL database.')" class="px-5 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs transition">
+                  Commit Validated Batch to Database &rarr;
+                </button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW J: EARLY-WARNING & ALERT MANAGEMENT (Part J) -->
+          <!-- ================================================================= -->
+          <div id="subview-alerts" class="subview-content space-y-6 hidden">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Early-Warning & Outbreak Alert Dossiers</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Algorithmic anomaly signals triggered when facility submissions exceed approved baseline thresholds.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openModal('modal-create-rule')" class="px-3.5 py-2 rounded-xl bg-[#142B45] hover:bg-[#10243A] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                  <span>Configure Alert Rules</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Active Alerts Dossier Cards (Detailed Verification) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              
+              <!-- Alert Card 1: COVID19 / Typhoid Absolute Threshold Breach -->
+              <div class="bg-white dark:bg-[#112032] rounded-2xl border-2 border-red-500/50 p-6 space-y-4 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300 border border-red-300 uppercase tracking-wide">
+                    CRITICAL SEVERITY
+                  </span>
+                  <span class="text-xs font-mono-data text-slate-400">ID: 0cb5cb7e</span>
+                </div>
+
+                <div>
+                  <h3 class="font-heading font-extrabold text-xl text-slate-900 dark:text-white">Typhoid Outbreak Signal &mdash; Faisalabad</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Rule: <strong>COVID-19 / Typhoid Absolute Threshold Rule</strong> &bull; Period: March 2023</p>
+                </div>
+
+                <!-- Empirical Evidence Breakdown -->
+                <div class="bg-slate-50 dark:bg-[#16273C] p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">District Monitored:</span>
+                    <span class="font-bold text-slate-900 dark:text-white">DEMO_D02 (Faisalabad District)</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">Observed Aggregate Cases:</span>
+                    <span class="font-bold font-mono-data text-red-600 text-sm">130 Cases</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">Configured Rule Threshold:</span>
+                    <span class="font-bold font-mono-data text-slate-700 dark:text-slate-300">120 Cases (Absolute Limit)</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">Breach Deviation:</span>
+                    <span class="font-bold font-mono-data text-red-600">+10 Cases over threshold (+8.3%)</span>
+                  </div>
+                  <div class="flex justify-between items-center pt-1 border-t border-slate-200 dark:border-slate-700 text-[11px]">
+                    <span class="text-slate-400">Contributing Facilities:</span>
+                    <span class="text-slate-600 dark:text-slate-400 font-mono-data">D02_F1: 43 · D02_F2: 43 · D02_F3: 44</span>
+                  </div>
+                </div>
+
+                <!-- Triage Action Buttons -->
+                <div class="flex items-center gap-2 pt-2">
+                  <button onclick="handleAcknowledgeAlert('0cb5cb7e')" id="btn-ack-0cb5" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs transition">
+                    Acknowledge Alert
+                  </button>
+                  <button onclick="openInvestigationModal('Typhoid', 'DEMO_D02', '130')" class="flex-1 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs shadow-sm transition">
+                    Dispatch Investigation
+                  </button>
+                </div>
+              </div>
+
+              <!-- Alert Card 2: Malaria / Flu Percentage Increase Spike -->
+              <div class="bg-white dark:bg-[#112032] rounded-2xl border-2 border-orange-500/50 p-6 space-y-4 shadow-sm hover:shadow-md transition">
+                <div class="flex items-center justify-between">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-300 border border-orange-300 uppercase tracking-wide">
+                    HIGH SEVERITY
+                  </span>
+                  <span class="text-xs font-mono-data text-slate-400">ID: c8a9d530</span>
+                </div>
+
+                <div>
+                  <h3 class="font-heading font-extrabold text-xl text-slate-900 dark:text-white">Malaria Cluster Surge &mdash; Lahore</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Rule: <strong>Influenza / Malaria % Increase Rule</strong> &bull; Period: March 2023</p>
+                </div>
+
+                <!-- Empirical Evidence Breakdown -->
+                <div class="bg-slate-50 dark:bg-[#16273C] p-4 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">District Monitored:</span>
+                    <span class="font-bold text-slate-900 dark:text-white">DEMO_D01 (Lahore District)</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">Observed Aggregate Cases:</span>
+                    <span class="font-bold font-mono-data text-orange-600 text-sm">70 Cases</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">2-Period Moving Baseline:</span>
+                    <span class="font-bold font-mono-data text-slate-700 dark:text-slate-300">35.00 Cases (Jan: 30 · Feb: 40)</span>
+                  </div>
+                  <div class="flex justify-between items-center">
+                    <span class="text-slate-500">Calculated Percentage Surge:</span>
+                    <span class="font-bold font-mono-data text-orange-600 text-sm">+100.00% (Threshold: &ge;100%)</span>
+                  </div>
+                  <div class="flex justify-between items-center pt-1 border-t border-slate-200 dark:border-slate-700 text-[11px]">
+                    <span class="text-slate-400">Contributing Facilities:</span>
+                    <span class="text-slate-600 dark:text-slate-400 font-mono-data">D01_F1: 23 · D01_F2: 23 · D01_F3: 24</span>
+                  </div>
+                </div>
+
+                <!-- Triage Action Buttons -->
+                <div class="flex items-center gap-2 pt-2">
+                  <button onclick="handleAcknowledgeAlert('c8a9d530')" id="btn-ack-c8a9" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white font-bold text-xs transition">
+                    Acknowledge Alert
+                  </button>
+                  <button onclick="openInvestigationModal('Malaria', 'DEMO_D01', '70')" class="flex-1 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold text-xs shadow-sm transition">
+                    Dispatch Investigation
+                  </button>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Configured Early-Warning Rules Management Table (Part J5) -->
+            <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white">Active Early-Warning Rule Configurations</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 dark:bg-[#16273C] text-slate-500 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                    <tr>
+                      <th class="py-2.5 px-3">Rule Name</th>
+                      <th class="py-2.5 px-3">Pathogen</th>
+                      <th class="py-2.5 px-3">Evaluation Logic</th>
+                      <th class="py-2.5 px-3">Threshold Value</th>
+                      <th class="py-2.5 px-3">Baseline Periods</th>
+                      <th class="py-2.5 px-3">Severity</th>
+                      <th class="py-2.5 px-3 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                    <tr>
+                      <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">COVID-19 Absolute Threshold</td>
+                      <td class="py-3 px-3">COVID-19 / Typhoid</td>
+                      <td class="py-3 px-3 font-mono-data">ABSOLUTE_CASES</td>
+                      <td class="py-3 px-3 font-mono-data font-bold">120 Cases</td>
+                      <td class="py-3 px-3">0 (Fixed)</td>
+                      <td class="py-3 px-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-red-100 text-red-800">HIGH</span></td>
+                      <td class="py-3 px-3 text-right"><span class="text-emerald-600 font-bold">Active</span></td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">Influenza % Increase</td>
+                      <td class="py-3 px-3">Influenza / Malaria</td>
+                      <td class="py-3 px-3 font-mono-data">PERCENTAGE_INCREASE</td>
+                      <td class="py-3 px-3 font-mono-data font-bold">&ge;100.00%</td>
+                      <td class="py-3 px-3">2 Prior Closed Periods</td>
+                      <td class="py-3 px-3"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-orange-100 text-orange-800">MEDIUM</span></td>
+                      <td class="py-3 px-3 text-right"><span class="text-emerald-600 font-bold">Active</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW I: GEOGRAPHIC HOTSPOTS (Part I) -->
+          <!-- ================================================================= -->
+          <div id="subview-hotspots" class="subview-content space-y-6 hidden">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Spatial Disease Hotspots & GIS Surveillance</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Spatial epidemiological surveillance mapping district attack rates and localized transmission clusters in Pakistan.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Filter Risk:</span>
+                <button onclick="filterMapRisk('ALL')" class="px-2.5 py-1 rounded bg-slate-200 dark:bg-slate-700 text-xs font-bold">All</button>
+                <button onclick="filterMapRisk('CRITICAL')" class="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-bold">Hotspots</button>
+              </div>
+            </div>
+
+            <!-- Interactive Map Graphic with Pakistan Districts -->
+            <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <div class="h-96 w-full bg-slate-900 rounded-xl relative overflow-hidden flex items-center justify-center border border-slate-800">
+                <!-- Vector Map Stylized Coordinates for Demonstration -->
+                <svg class="w-full h-full opacity-80" viewBox="0 0 800 450">
+                  <!-- Abstract Pakistan Boundary Outline -->
+                  <path d="M 220 80 L 350 40 L 480 70 L 520 160 L 460 220 L 420 340 L 320 380 L 260 300 L 200 240 L 210 140 Z" fill="#132438" stroke="#1E3550" stroke-width="2" />
+                  
+                  <!-- District Connections / Graph Edges -->
+                  <line x1="380" y1="120" x2="420" y2="150" stroke="#334155" stroke-dasharray="3,3" />
+                  <line x1="420" y1="150" x2="400" y2="210" stroke="#334155" stroke-dasharray="3,3" />
+                  <line x1="400" y1="210" x2="310" y2="340" stroke="#334155" stroke-dasharray="3,3" />
+
+                  <!-- Lahore Hotspot Node (Malaria Spike) -->
+                  <g class="cursor-pointer" onclick="selectDistrictHotspot('Lahore', 'Malaria', '70 Cases', 'Surge +100%')">
+                    <circle cx="420" cy="150" r="16" fill="#DC2626" opacity="0.3" class="pulse-hotspot" />
+                    <circle cx="420" cy="150" r="7" fill="#DC2626" stroke="#FFFFFF" stroke-width="2" />
+                    <text x="435" y="154" fill="#FFFFFF" font-size="11" font-weight="bold">Lahore (Hotspot: Malaria 70)</text>
+                  </g>
+
+                  <!-- Faisalabad Hotspot Node (Typhoid Breach) -->
+                  <g class="cursor-pointer" onclick="selectDistrictHotspot('Faisalabad', 'Typhoid', '130 Cases', 'Absolute Limit 120 Breached')">
+                    <circle cx="380" cy="170" r="20" fill="#DC2626" opacity="0.3" class="pulse-hotspot" />
+                    <circle cx="380" cy="170" r="8" fill="#DC2626" stroke="#FFFFFF" stroke-width="2" />
+                    <text x="250" y="174" fill="#FFFFFF" font-size="11" font-weight="bold">Faisalabad (Hotspot: Typhoid 130)</text>
+                  </g>
+
+                  <!-- Rawalpindi (Normal) -->
+                  <g class="cursor-pointer" onclick="selectDistrictHotspot('Rawalpindi', 'Baseline', '30 Cases', 'Within Normal Limits')">
+                    <circle cx="380" cy="100" r="5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.5" />
+                    <text x="395" y="104" fill="#94A3B8" font-size="10">Rawalpindi (30)</text>
+                  </g>
+
+                  <!-- Multan (Normal) -->
+                  <g class="cursor-pointer" onclick="selectDistrictHotspot('Multan', 'Baseline', '30 Cases', 'Within Normal Limits')">
+                    <circle cx="360" cy="230" r="5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.5" />
+                    <text x="375" y="234" fill="#94A3B8" font-size="10">Multan (30)</text>
+                  </g>
+
+                  <!-- Karachi (Southern Coastal Normal) -->
+                  <g class="cursor-pointer" onclick="selectDistrictHotspot('Karachi', 'Baseline', '28 Cases', 'Normal Surveillance')">
+                    <circle cx="300" cy="350" r="5" fill="#0D9488" stroke="#FFFFFF" stroke-width="1.5" />
+                    <text x="315" y="354" fill="#94A3B8" font-size="10">Karachi Coastal (28)</text>
+                  </g>
+                </svg>
+
+                <!-- Map Floating Legend Overlay -->
+                <div class="absolute bottom-4 left-4 bg-[#112032]/90 backdrop-blur-md p-3 rounded-xl border border-slate-700 text-[11px] space-y-1.5 text-white">
+                  <div class="font-bold text-xs uppercase text-slate-300">Hotspot Risk Index</div>
+                  <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> Active Cluster Hotspot (&ge; Threshold)</div>
+                  <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> Warning Threshold Breach</div>
+                  <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span> Normal Baseline Surveillance</div>
+                </div>
+
+                <!-- Inspector Drawer on selection -->
+                <div id="mapInspector" class="absolute top-4 right-4 bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xl max-w-xs text-xs space-y-2 hidden">
+                  <div class="flex justify-between items-center pb-2 border-b border-slate-200 dark:border-slate-800">
+                    <span id="inspectDistrict" class="font-bold text-slate-900 dark:text-white text-sm">Faisalabad</span>
+                    <span class="px-2 py-0.5 rounded text-[10px] bg-red-100 text-red-700 font-bold uppercase">Hotspot</span>
+                  </div>
+                  <p id="inspectDetails" class="text-slate-600 dark:text-slate-300 text-[11px]">Typhoid confirmed cases reached 130 in March 2023, exceeding the absolute limit of 120.</p>
+                  <button onclick="switchAppTab('alerts')" class="w-full py-1.5 bg-[#0D9488] text-white font-bold rounded-lg text-center block text-[11px]">
+                    Open Alert Dossier
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW H: PREDICTIVE FORECASTING (Part H) -->
+          <!-- ================================================================= -->
+          <div id="subview-forecasting" class="subview-content space-y-6 hidden">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">AI Predictive Forecasting (ARIMA / LSTM Models)</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Projection envelopes with 95% confidence intervals to evaluate anticipated disease caseload trajectories.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">Forecast Horizon:</span>
+                <span class="px-3 py-1 rounded-lg bg-teal-50 text-teal-800 font-bold text-xs border border-teal-200">30 Days (4 EPI-Weeks)</span>
+              </div>
+            </div>
+
+            <!-- Model Evaluation Scorecard -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+                <span class="text-slate-500 uppercase font-semibold text-[10px]">Model Architecture</span>
+                <span class="font-bold text-sm block text-slate-900 dark:text-white">ARIMA (2, 1, 1) + Seasonality</span>
+                <span class="text-[10px] text-teal-600 font-semibold">Trained on 104 EPI-Weeks</span>
+              </div>
+              <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+                <span class="text-slate-500 uppercase font-semibold text-[10px]">Mean Absolute Error (MAE)</span>
+                <span class="font-bold text-sm block font-mono-data text-slate-900 dark:text-white">4.12 Cases</span>
+                <span class="text-[10px] text-emerald-600 font-semibold">Optimal Convergence</span>
+              </div>
+              <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+                <span class="text-slate-500 uppercase font-semibold text-[10px]">Root Mean Squared Error (RMSE)</span>
+                <span class="font-bold text-sm block font-mono-data text-slate-900 dark:text-white">6.85</span>
+                <span class="text-[10px] text-slate-500">Historical validation test set</span>
+              </div>
+              <div class="bg-white dark:bg-[#112032] p-4 rounded-xl border border-slate-200 dark:border-slate-800 text-xs space-y-1">
+                <span class="text-slate-500 uppercase font-semibold text-[10px]">Mean Abs % Error (MAPE)</span>
+                <span class="font-bold text-sm block font-mono-data text-slate-900 dark:text-white">8.2%</span>
+                <span class="text-[10px] text-emerald-600 font-semibold">High Accuracy Band (&lt;10%)</span>
+              </div>
+            </div>
+
+            <!-- Forecast Visualization with 95% Confidence Band -->
+            <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <div class="flex justify-between items-center text-xs pb-2">
+                <h3 class="font-heading font-bold text-slate-900 dark:text-white text-sm">Projected Malaria Case Incidence (April &mdash; May 2023)</h3>
+                <div class="flex items-center gap-3">
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-slate-900 dark:bg-white"></span> Historical Observed</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-teal-500 stroke-dashed"></span> Projected Trend</span>
+                  <span class="flex items-center gap-1.5"><span class="w-3 h-3 bg-teal-500/20 border border-teal-500"></span> 95% Confidence Band</span>
+                </div>
+              </div>
+
+              <!-- Forecast SVG with Uncertainty Envelope -->
+              <div class="w-full h-64 bg-slate-50 dark:bg-[#0E1A29] rounded-xl p-4 flex flex-col justify-between border border-slate-100 dark:border-slate-800">
+                <svg class="w-full h-full overflow-visible" viewBox="0 0 600 200" preserveAspectRatio="none">
+                  <!-- Confidence Interval Envelope (Polygon) -->
+                  <polygon points="380,100 440,75 500,60 560,50 560,130 500,120 440,110 380,100" fill="rgba(20, 184, 166, 0.15)" stroke="rgba(20, 184, 166, 0.4)" stroke-dasharray="2,2" />
+
+                  <!-- Historical solid line -->
+                  <path d="M 50 140 L 160 130 L 270 125 L 380 100" fill="none" stroke="#10243A" stroke-width="2.5" class="dark:stroke-white" />
+                  
+                  <!-- Forecast dashed line -->
+                  <path d="M 380 100 L 440 90 L 500 85 L 560 80" fill="none" stroke="#14B8A6" stroke-width="2.5" stroke-dasharray="4,4" />
+
+                  <!-- Reference Divider Line for Forecast Horizon Start -->
+                  <line x1="380" y1="20" x2="380" y2="180" stroke="#94A3B8" stroke-dasharray="3,3" />
+                  <text x="385" y="35" fill="#0D9488" font-size="10" font-weight="bold">Forecast Horizon Starts</text>
+
+                  <!-- Points -->
+                  <circle cx="50" cy="140" r="3" fill="#10243A" class="dark:fill-white" />
+                  <circle cx="160" cy="130" r="3" fill="#10243A" class="dark:fill-white" />
+                  <circle cx="270" cy="125" r="3" fill="#10243A" class="dark:fill-white" />
+                  <circle cx="380" cy="100" r="5" fill="#DC2626" />
+                  <circle cx="440" cy="90" r="4" fill="#14B8A6" />
+                  <circle cx="500" cy="85" r="4" fill="#14B8A6" />
+                  <circle cx="560" cy="80" r="4" fill="#14B8A6" />
+                </svg>
+
+                <div class="flex justify-between text-[11px] font-mono-data text-slate-500 border-t border-slate-200 dark:border-slate-800 pt-2 px-8">
+                  <span>Jan (Observed)</span>
+                  <span>Feb (Observed)</span>
+                  <span>Mar (Surge)</span>
+                  <span class="text-teal-600 font-bold">W+1 Forecast</span>
+                  <span class="text-teal-600 font-bold">W+2 Forecast</span>
+                  <span class="text-teal-600 font-bold">W+4 Horizon</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW K: INVESTIGATIONS WORKFLOW (Part K) -->
+          <!-- ================================================================= -->
+          <div id="subview-investigations" class="subview-content space-y-6 hidden">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Field Outbreak Investigation Workflow</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Tracking epidemiologist field deployments, localized diagnostic testing, vector surveys, and containment actions.</p>
+              </div>
+              <button onclick="openModal('modal-add-investigation')" class="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                <span>Initiate Outbreak Investigation</span>
+              </button>
+            </div>
+
+            <!-- Investigation Table -->
+            <div class="bg-white dark:bg-[#112032] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-[#16273C] text-slate-500 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th class="py-3 px-4">Investigation ID</th>
+                    <th class="py-3 px-4">Related Alert</th>
+                    <th class="py-3 px-4">Disease & District</th>
+                    <th class="py-3 px-4">Lead Officer</th>
+                    <th class="py-3 px-4">Priority</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                  <tr>
+                    <td class="py-3 px-4 font-mono-data font-bold text-slate-900 dark:text-white">INV-2026-001</td>
+                    <td class="py-3 px-4 text-teal-600 font-mono-data">ALT-2026-MAL-004</td>
+                    <td class="py-3 px-4">Malaria &bull; <strong>Lahore (DEMO_D01)</strong></td>
+                    <td class="py-3 px-4">Dr. Tariq Mahmood (Field Epi)</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-orange-100 text-orange-800 font-bold text-[10px]">HIGH</span></td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold text-[10px]">FIELD DEPLOYED</span></td>
+                    <td class="py-3 px-4 text-right">
+                      <button onclick="alert('Viewing Field Log: Vector dipping confirmed high Anopheles larval density in Union Council 14.')" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold">
+                        View Dossier
+                      </button>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 font-mono-data font-bold text-slate-900 dark:text-white">INV-2026-002</td>
+                    <td class="py-3 px-4 text-teal-600 font-mono-data">ALT-2026-TYP-002</td>
+                    <td class="py-3 px-4">Typhoid &bull; <strong>Faisalabad (DEMO_D02)</strong></td>
+                    <td class="py-3 px-4">Dr. Ayesha Malik (Water San)</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold text-[10px]">CRITICAL</span></td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">LAB TESTING</span></td>
+                    <td class="py-3 px-4 text-right">
+                      <button onclick="alert('Viewing Field Log: 8 municipal water samples collected for S. Typhi culture.')" class="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-bold">
+                        View Dossier
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW L: REPORTS & BUILDER (Part L) -->
+          <!-- ================================================================= -->
+          <div id="subview-reports" class="subview-content space-y-6 hidden">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Epidemiological Report Builder & Official Briefs</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Generate standardized bi-weekly surveillance bulletins, district risk profiles, and audit dossiers.</p>
+              </div>
+              <button onclick="openModal('modal-generate-report')" class="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <span>Compile New Report</span>
+              </button>
+            </div>
+
+            <!-- Pre-Generated Institutional Report Showcase Card -->
+            <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
+              <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold">PDF</div>
+                  <div>
+                    <h3 class="font-heading font-bold text-sm text-slate-900 dark:text-white">National Bi-Weekly Epidemiological Bulletin #06</h3>
+                    <span class="text-[11px] text-slate-500">Period: March 01 &mdash; March 31, 2023 &bull; Verified by DSEWP National Secretariat</span>
+                  </div>
+                </div>
+                <button onclick="alert('Downloading compiled official PDF surveillance bulletin (1.4 MB)...')" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white font-bold text-xs hover:bg-teal-700 transition">
+                  Download PDF
+                </button>
+              </div>
+
+              <!-- Executive Summary Preview Text -->
+              <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#16273C] text-xs text-slate-700 dark:text-slate-300 leading-relaxed space-y-2">
+                <span class="font-bold text-slate-900 dark:text-white block">Executive Summary Excerpt:</span>
+                <p>
+                  During the evaluated reporting window of March 2023, 15 sentinel healthcare facilities across 5 districts submitted 300 validated disease reports covering Malaria and Typhoid. Two significant early-warning signals were confirmed: (1) District Faisalabad recorded an absolute threshold breach of 130 typhoid cases; (2) District Lahore observed a 100% surge in malaria cases (70 cases vs. 35 baseline). Both events have active field response teams deployed.
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW M: USER & ACCESS GOVERNANCE (Part M) -->
+          <!-- ================================================================= -->
+          <div id="subview-users" class="subview-content space-y-6 hidden">
+            
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+              <div>
+                <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">User Directory & Role Permissions Matrix</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Strictly enforced institutional roles based on Django Groups and granular database access permissions.</p>
+              </div>
+              <button onclick="alert('User provisioning restricted to Super Administrators with 2FA authorization.')" class="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+                <span>Provision User</span>
+              </button>
+            </div>
+
+            <!-- Users Table -->
+            <div class="bg-white dark:bg-[#112032] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-[#16273C] text-slate-500 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th class="py-3 px-4">User</th>
+                    <th class="py-3 px-4">Official Email</th>
+                    <th class="py-3 px-4">Assigned Role</th>
+                    <th class="py-3 px-4">Staff / Superuser</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Access Scope</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                  <tr>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">demo_superadmin</td>
+                    <td class="py-3 px-4 font-mono-data">superadmin@example.com</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-purple-100 text-purple-800">SUPER_ADMIN</span></td>
+                    <td class="py-3 px-4 font-mono-data text-emerald-600 font-bold">True / True</td>
+                    <td class="py-3 px-4"><span class="text-emerald-600 font-bold">Active</span></td>
+                    <td class="py-3 px-4 text-right">Global (All Districts)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">demo_central_analyst</td>
+                    <td class="py-3 px-4 font-mono-data">analyst@example.com</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-blue-100 text-blue-800">CENTRAL_ANALYST</span></td>
+                    <td class="py-3 px-4 font-mono-data text-slate-600">True / False</td>
+                    <td class="py-3 px-4"><span class="text-emerald-600 font-bold">Active</span></td>
+                    <td class="py-3 px-4 text-right">Analytics & Reporting</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">demo_district_officer_D01</td>
+                    <td class="py-3 px-4 font-mono-data">officer_d01@example.com</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-teal-100 text-teal-800">DISTRICT_OFFICER</span></td>
+                    <td class="py-3 px-4 font-mono-data text-slate-400">False / False</td>
+                    <td class="py-3 px-4"><span class="text-emerald-600 font-bold">Active</span></td>
+                    <td class="py-3 px-4 text-right">District DEMO_D01 (Lahore)</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">demo_district_officer_D02</td>
+                    <td class="py-3 px-4 font-mono-data">officer_d02@example.com</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded font-bold text-[10px] bg-teal-100 text-teal-800">DISTRICT_OFFICER</span></td>
+                    <td class="py-3 px-4 font-mono-data text-slate-400">False / False</td>
+                    <td class="py-3 px-4"><span class="text-emerald-600 font-bold">Active</span></td>
+                    <td class="py-3 px-4 text-right">District DEMO_D02 (Faisalabad)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW N: AUDIT LOGS & SYSTEM ADMINISTRATION (Part N) -->
+          <!-- ================================================================= -->
+          <div id="subview-audit" class="subview-content space-y-6 hidden">
+            
+            <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+              <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Cryptographic System Audit Trail</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Immutable ledger of authentication, case submissions, alert rule adjustments, and operational triage dispatches.</p>
+            </div>
+
+            <!-- Audit Table -->
+            <div class="bg-white dark:bg-[#112032] rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 dark:bg-[#16273C] text-slate-500 uppercase text-[11px] font-semibold border-b border-slate-200 dark:border-slate-800">
+                  <tr>
+                    <th class="py-3 px-4">Timestamp (UTC+5)</th>
+                    <th class="py-3 px-4">User</th>
+                    <th class="py-3 px-4">Action</th>
+                    <th class="py-3 px-4">Target Model</th>
+                    <th class="py-3 px-4">Object ID</th>
+                    <th class="py-3 px-4 text-right">Result</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800 font-medium font-mono-data text-[11px]">
+                  <tr>
+                    <td class="py-3 px-4 text-slate-500">2026-11-08 17:41:06</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">demo_superadmin</td>
+                    <td class="py-3 px-4 text-teal-600">SEED_DEMO_EXEC</td>
+                    <td class="py-3 px-4">DatabaseManifest</td>
+                    <td class="py-3 px-4">345 Records</td>
+                    <td class="py-3 px-4 text-right text-emerald-600 font-bold">SUCCESS</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 text-slate-500">2026-11-08 17:41:04</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">SYSTEM_ENGINE</td>
+                    <td class="py-3 px-4 text-orange-600">ALERT_GENERATED</td>
+                    <td class="py-3 px-4">early_warning.Alert</td>
+                    <td class="py-3 px-4">c8a9d530 (Lahore)</td>
+                    <td class="py-3 px-4 text-right text-emerald-600 font-bold">COMMITTED</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 text-slate-500">2026-11-08 17:41:04</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">SYSTEM_ENGINE</td>
+                    <td class="py-3 px-4 text-red-600">ALERT_GENERATED</td>
+                    <td class="py-3 px-4">early_warning.Alert</td>
+                    <td class="py-3 px-4">0cb5cb7e (Faisalabad)</td>
+                    <td class="py-3 px-4 text-right text-emerald-600 font-bold">COMMITTED</td>
+                  </tr>
+                  <tr>
+                    <td class="py-3 px-4 text-slate-500">2026-11-08 17:37:17</td>
+                    <td class="py-3 px-4 font-bold text-slate-900 dark:text-white">demo_superadmin</td>
+                    <td class="py-3 px-4 text-slate-600">CLEANUP_DEMO</td>
+                    <td class="py-3 px-4">DualLayerManifest</td>
+                    <td class="py-3 px-4">345 Deleted</td>
+                    <td class="py-3 px-4 text-right text-emerald-600 font-bold">SUCCESS</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+
+          <!-- ================================================================= -->
+          <!-- SUB-VIEW P: COMPONENT DESIGN SYSTEM SHOWCASE (Part P) -->
+          <!-- ================================================================= -->
+          <div id="subview-components" class="subview-content space-y-6 hidden">
+            <div class="pb-4 border-b border-slate-200 dark:border-slate-800">
+              <h2 class="font-heading font-extrabold text-2xl text-slate-900 dark:text-white">Design System & Reusable Component Library</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Tokens, button variations, severity tags, and alert card primitives.</p>
+            </div>
+
+            <!-- Button Primitives -->
+            <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <h3 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-400">1. Button Variants & Interaction States</h3>
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <button class="px-4 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold shadow-sm transition">
+                  Primary Brand Button
+                </button>
+                <button class="px-4 py-2 rounded-xl bg-white dark:bg-[#16273C] border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold hover:bg-slate-50 transition">
+                  Secondary Action
+                </button>
+                <button class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition">
+                  Destructive Action
+                </button>
+                <button disabled class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400 font-bold cursor-not-allowed">
+                  Disabled State
+                </button>
+              </div>
+            </div>
+
+            <!-- Severity Badge Primitives -->
+            <div class="bg-white dark:bg-[#112032] p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+              <h3 class="font-heading font-bold text-xs uppercase tracking-wider text-slate-400">2. Severity & Status Indicator Badges</h3>
+              <div class="flex flex-wrap items-center gap-3 text-xs">
+                <span class="px-2.5 py-1 rounded-full font-bold bg-red-100 text-red-800 border border-red-300">CRITICAL LEVEL 4</span>
+                <span class="px-2.5 py-1 rounded-full font-bold bg-orange-100 text-orange-800 border border-orange-300">HIGH LEVEL 3</span>
+                <span class="px-2.5 py-1 rounded-full font-bold bg-amber-100 text-amber-800 border border-amber-300">MODERATE LEVEL 2</span>
+                <span class="px-2.5 py-1 rounded-full font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">BASELINE LEVEL 1</span>
+                <span class="px-2.5 py-1 rounded-full font-bold bg-blue-100 text-blue-800 border border-blue-300">INFORMATIONAL</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: ADD NEW DISEASE CASE (Part E2) -->
+  <!-- ========================================================================= -->
+  <div id="modal-add-case" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm items-center justify-center p-4 hidden">
+    <div class="bg-white dark:bg-[#112032] rounded-3xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 animate-fadeIn">
+      <div class="flex justify-between items-center pb-3 border-b border-slate-100 dark:border-slate-800">
+        <h3 class="font-heading font-extrabold text-lg text-slate-900 dark:text-white">Register Facility Disease Case</h3>
+        <button onclick="closeModal('modal-add-case')" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+      </div>
+
+      <form onsubmit="handleCaseSubmit(event)" class="space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Pathogen</label>
+            <select id="newCaseDisease" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-bold">
+              <option value="FLU">Influenza / Malaria (FLU)</option>
+              <option value="COVID19">COVID-19 / Typhoid (COVID19)</option>
+              <option value="MEASLES">Measles (MEASLES)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Reporting Period</label>
+            <select id="newCasePeriod" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-bold">
+              <option value="March 2023">March 2023</option>
+              <option value="April 2023">April 2023</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">District</label>
+            <select id="newCaseDistrict" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              <option value="DEMO_D01">Demo District 01 (Lahore)</option>
+              <option value="DEMO_D02">Demo District 02 (Faisalabad)</option>
+              <option value="DEMO_D03">Demo District 03 (Rawalpindi)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Sentinel Facility</label>
+            <select id="newCaseFacility" class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+              <option value="DEMO_D01_F1">Facility 1 of DEMO_D01</option>
+              <option value="DEMO_D01_F2">Facility 2 of DEMO_D01</option>
+              <option value="DEMO_D02_F1">Facility 1 of DEMO_D02</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Confirmed Cases</label>
+            <input type="number" id="newCaseCount" min="1" value="10" required class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-mono-data font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Attributed Deaths</label>
+            <input type="number" id="newDeathCount" min="0" value="0" required class="w-full p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-mono-data">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 dark:text-slate-300 mb-1">Laboratory Confirmation Method</label>
+          <input type="text" value="Microscopy Confirmed / Rapid Test Positive" class="w-full p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-600">
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button type="button" onclick="closeModal('modal-add-case')" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-bold">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white font-bold">Submit Verified Case</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- NOTIFICATION SLIDE-OVER DRAWER (Part O4) -->
+  <!-- ========================================================================= -->
+  <div id="notificationDrawer" class="fixed inset-y-0 right-0 max-w-sm w-full bg-white dark:bg-[#112032] border-l border-slate-200 dark:border-slate-800 shadow-2xl z-50 p-6 space-y-4 transform translate-x-full transition-transform duration-300 ease-in-out">
+    <div class="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-red-500"></span>
+        <h3 class="font-heading font-extrabold text-sm text-slate-900 dark:text-white">Active Early Warnings (8 Total)</h3>
+      </div>
+      <button onclick="toggleNotificationDrawer()" class="text-slate-400 hover:text-slate-600 text-lg">&times;</button>
+    </div>
+
+    <div class="space-y-3 overflow-y-auto max-h-[calc(100vh-140px)] text-xs">
+      <!-- Item 1 -->
+      <div class="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 space-y-1">
+        <div class="flex justify-between items-center text-[10px] font-bold text-red-700 dark:text-red-300">
+          <span>CRITICAL BREACH</span>
+          <span class="font-mono-data">Just now</span>
+        </div>
+        <p class="font-bold text-slate-900 dark:text-white">Typhoid Outbreak Signal in Faisalabad</p>
+        <p class="text-slate-600 dark:text-slate-400 text-[11px]">Observed 130 cases against 120 absolute rule threshold in March 2023.</p>
+      </div>
+
+      <!-- Item 2 -->
+      <div class="p-3.5 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200 dark:border-orange-900/50 space-y-1">
+        <div class="flex justify-between items-center text-[10px] font-bold text-orange-700 dark:text-orange-300">
+          <span>HIGH SPIKE</span>
+          <span class="font-mono-data">5 mins ago</span>
+        </div>
+        <p class="font-bold text-slate-900 dark:text-white">Malaria Cluster Surge in Lahore</p>
+        <p class="text-slate-600 dark:text-slate-400 text-[11px]">70 cases observed (+100.0% increase vs 35 case moving average).</p>
+      </div>
+
+      <!-- Item 3 -->
+      <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#16273C] border border-slate-200 dark:border-slate-800 space-y-1">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+          <span>SYSTEM INGESTION</span>
+          <span class="font-mono-data">35 mins ago</span>
+        </div>
+        <p class="font-bold text-slate-900 dark:text-white">Batch Compliance 100%</p>
+        <p class="text-slate-600 dark:text-slate-400 text-[11px]">All 15 facilities successfully ingested 300 records into PostgreSQL.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- SCRIPTS & APPLICATION LOGIC -->
+  <!-- ========================================================================= -->
+  <script>
+    // In-memory Synthetic Demonstration Store (Matches Verified PostgreSQL State)
+    const DEMO_CASES = [
+      { id: "018584cc", disease: "COVID19", district: "DEMO_D02 (Faisalabad)", facility: "DEMO_D02_F1", period: "March 2023", count: 43, status: "APPROVED" },
+      { id: "cb09f4b0", disease: "COVID19", district: "DEMO_D02 (Faisalabad)", facility: "DEMO_D02_F2", period: "March 2023", count: 43, status: "APPROVED" },
+      { id: "76f565a3", disease: "COVID19", district: "DEMO_D02 (Faisalabad)", facility: "DEMO_D02_F3", period: "March 2023", count: 44, status: "APPROVED" },
+      { id: "bb67abe0", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F1", period: "March 2023", count: 23, status: "APPROVED" },
+      { id: "f758a725", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F2", period: "March 2023", count: 23, status: "APPROVED" },
+      { id: "eaf48335", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F3", period: "March 2023", count: 24, status: "APPROVED" },
+      { id: "204897d2", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F1", period: "February 2023", count: 13, status: "APPROVED" },
+      { id: "44d00c67", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F2", period: "February 2023", count: 13, status: "APPROVED" },
+      { id: "6f7ffecb", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F3", period: "February 2023", count: 14, status: "APPROVED" },
+      { id: "46fab1a6", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F1", period: "January 2023", count: 10, status: "APPROVED" },
+      { id: "3a2ae300", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F2", period: "January 2023", count: 10, status: "APPROVED" },
+      { id: "710ef400", disease: "FLU", district: "DEMO_D01 (Lahore)", facility: "DEMO_D01_F3", period: "January 2023", count: 10, status: "APPROVED" }
+    ];
+
+    // Navigation Router
+    function navigateTo(viewId) {
+      document.querySelectorAll('.view-panel').forEach(el => el.classList.remove('active'));
+      
+      if (viewId.startsWith('portal-')) {
+        document.getElementById('view-' + viewId).classList.add('active');
+        document.getElementById('nav-btn-portal').classList.add('bg-white', 'dark:bg-[#112032]', 'shadow-sm', 'text-[#0D9488]', 'dark:text-teal-400');
+        document.getElementById('nav-btn-app').classList.remove('bg-white', 'dark:bg-[#112032]', 'shadow-sm', 'text-[#0D9488]', 'dark:text-teal-400');
+      } else if (viewId === 'auth-login') {
+        document.getElementById('view-auth-login').classList.add('active');
+      } else {
+        // App Shell Workspace
+        document.getElementById('view-app-shell').classList.add('active');
+        document.getElementById('nav-btn-app').classList.add('bg-white', 'dark:bg-[#112032]', 'shadow-sm', 'text-[#0D9488]', 'dark:text-teal-400');
+        document.getElementById('nav-btn-portal').classList.remove('bg-white', 'dark:bg-[#112032]', 'shadow-sm', 'text-[#0D9488]', 'dark:text-teal-400');
+        if (viewId !== 'dashboard') {
+          switchAppTab(viewId);
+        } else {
+          switchAppTab('dashboard');
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Sub-tab switcher inside Command Center Shell
+    function switchAppTab(tabId) {
+      document.querySelectorAll('.subview-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('.side-nav-item').forEach(el => {
+        el.classList.remove('text-teal-700', 'dark:text-teal-400', 'bg-teal-50', 'dark:bg-teal-950/40', 'font-bold');
+        el.classList.add('text-slate-600', 'dark:text-slate-400');
+      });
+
+      const target = document.getElementById('subview-' + tabId);
+      if (target) target.classList.remove('hidden');
+
+      const sideBtn = document.getElementById('side-tab-' + tabId);
+      if (sideBtn) {
+        sideBtn.classList.add('text-teal-700', 'dark:text-teal-400', 'bg-teal-50', 'dark:bg-teal-950/40', 'font-bold');
+        sideBtn.classList.remove('text-slate-600', 'dark:text-slate-400');
+      }
+
+      if (tabId === 'cases') {
+        renderCaseTable(DEMO_CASES);
+      }
+    }
+
+    // Role-Based Views Customization
+    function switchRole(roleKey) {
+      const title = document.getElementById('dashTitle');
+      const sub = document.getElementById('dashSubtitle');
+      const uName = document.getElementById('sideUserName');
+      const uRole = document.getElementById('sideUserRole');
+      const avatar = document.getElementById('sideUserAvatar');
+
+      if (roleKey === 'admin') {
+        title.innerText = 'National Administrator Command Center';
+        sub.innerText = 'Global oversight across all 5 districts, facility compliance, and algorithm thresholds.';
+        uName.innerText = 'demo_superadmin';
+        uRole.innerText = 'Super Administrator';
+        avatar.innerText = 'SA';
+      } else if (roleKey === 'surveillance') {
+        title.innerText = 'Epidemiological Surveillance Officer Console';
+        sub.innerText = 'Focus on daily case validation, facility submissions, and local district anomaly alerts.';
+        uName.innerText = 'demo_district_officer_D01';
+        uRole.innerText = 'District Health Officer (Lahore)';
+        avatar.innerText = 'DO';
+      } else if (roleKey === 'investigator') {
+        title.innerText = 'Field Outbreak Investigator Dashboard';
+        sub.innerText = 'Prioritizing assigned cluster alerts, rapid diagnostic confirmation, and containment logs.';
+        uName.innerText = 'demo_field_investigator';
+        uRole.innerText = 'Rapid Response Officer';
+        avatar.innerText = 'RR';
+      } else if (roleKey === 'executive') {
+        title.innerText = 'Executive Public Health Leadership Briefing';
+        sub.innerText = 'Read-only aggregate disease burden summaries, 30-day forecast projections, and policy briefs.';
+        uName.innerText = 'demo_central_analyst';
+        uRole.innerText = 'Central Health Analyst (Read-Only)';
+        avatar.innerText = 'CA';
+      }
+    }
+
+    // Populate Case Table
+    function renderCaseTable(data) {
+      const tbody = document.getElementById('caseTableBody');
+      tbody.innerHTML = '';
+      data.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition";
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-mono-data text-teal-600 dark:text-teal-400 font-bold">${item.id}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 rounded font-bold text-[10px] ${item.disease === 'COVID19' ? 'bg-cyan-100 text-cyan-800' : 'bg-teal-100 text-teal-800'}">
+              ${item.disease === 'COVID19' ? 'Typhoid (COVID19)' : 'Malaria (FLU)'}
+            </span>
+          </td>
+          <td class="py-3 px-4 text-slate-800 dark:text-slate-200">${item.district}</td>
+          <td class="py-3 px-4 text-slate-600 dark:text-slate-400 font-mono-data">${item.facility}</td>
+          <td class="py-3 px-4 text-slate-600 dark:text-slate-400">${item.period}</td>
+          <td class="py-3 px-4 text-right font-mono-data font-bold text-slate-900 dark:text-white">${item.count}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+              ${item.status}
+            </span>
+          </td>
+          <td class="py-3 px-4 text-right">
+            <button onclick="alert('Viewing verified surveillance case audit for Record: ' + '${item.id}')" class="text-teal-600 hover:underline font-bold">Details</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Filter Case Table
+    function filterCaseTable() {
+      const disease = document.getElementById('caseFilterDisease').value;
+      const district = document.getElementById('caseFilterDistrict').value;
+      const period = document.getElementById('caseFilterPeriod').value;
+      const search = document.getElementById('caseSearchInput').value.toLowerCase();
+
+      const filtered = DEMO_CASES.filter(item => {
+        const matchDisease = (disease === 'ALL') || (item.disease === disease);
+        const matchDistrict = (district === 'ALL') || (item.district.includes(district));
+        const matchPeriod = (period === 'ALL') || (item.period === period);
+        const matchSearch = item.facility.toLowerCase().includes(search) || item.id.toLowerCase().includes(search);
+        return matchDisease && matchDistrict && matchPeriod && matchSearch;
+      });
+
+      renderCaseTable(filtered);
+    }
+
+    // Modal helpers
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      document.getElementById(id).classList.add('flex');
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      document.getElementById(id).classList.remove('flex');
+    }
+
+    // Form Submissions
+    function handleCaseSubmit(e) {
+      e.preventDefault();
+      const disease = document.getElementById('newCaseDisease').value;
+      const district = document.getElementById('newCaseDistrict').value;
+      const facility = document.getElementById('newCaseFacility').value;
+      const period = document.getElementById('newCasePeriod').value;
+      const count = parseInt(document.getElementById('newCaseCount').value);
+
+      DEMO_CASES.unshift({
+        id: Math.random().toString(16).substring(2, 10),
+        disease: disease,
+        district: district,
+        facility: facility,
+        period: period,
+        count: count,
+        status: "APPROVED"
+      });
+
+      closeModal('modal-add-case');
+      filterCaseTable();
+      alert('Case successfully saved and verified. Early-warning rules evaluated.');
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      navigateTo('dashboard');
+    }
+
+    function populateDemoLogin(u, p) {
+      document.getElementById('loginUsername').value = u;
+      document.getElementById('loginPassword').value = p;
+    }
+
+    // Alert Actions
+    function handleAcknowledgeAlert(alertId) {
+      const btn = document.getElementById('btn-ack-' + alertId.substring(0, 4));
+      btn.innerText = '✓ Acknowledged';
+      btn.classList.remove('bg-slate-100', 'text-slate-800');
+      btn.classList.add('bg-emerald-100', 'text-emerald-800');
+      btn.disabled = true;
+      alert('Alert ' + alertId + ' acknowledged. Officer ID and UTC timestamp recorded in cryptographic audit trail.');
+    }
+
+    function openInvestigationModal(disease, district, count) {
+      alert('Dispatching Outbreak Response Unit to ' + district + ' for ' + disease + ' (' + count + ' cases). Investigation dossier opened.');
+      switchAppTab('investigations');
+    }
+
+    // Notification Drawer
+    function toggleNotificationDrawer() {
+      const drawer = document.getElementById('notificationDrawer');
+      drawer.classList.toggle('translate-x-full');
+    }
+
+    // Theme Toggle
+    function toggleTheme() {
+      const html = document.documentElement;
+      const isDark = html.classList.toggle('dark');
+      document.getElementById('themeIcon').innerText = isDark ? '☀️' : '🌙';
+      document.getElementById('themeText').innerText = isDark ? 'Light' : 'Dark';
+    }
+
+    // Hotspot Map Selection
+    function selectDistrictHotspot(dist, disease, count, note) {
+      const ins = document.getElementById('mapInspector');
+      ins.classList.remove('hidden');
+      document.getElementById('inspectDistrict').innerText = dist + ' District';
+      document.getElementById('inspectDetails').innerText = 'Pathogen: ' + disease + ' · Confirmed Cases: ' + count + ' (' + note + ').';
+    }
+
+    // Upload Validation Simulation
+    function simulateUploadValidation() {
+      alert('Parsing file: weekly_cases_w12.csv... Validating columns, foreign key referentials and bounds. Result: 300 / 300 Valid (100% Passed).');
+    }
+
+    // Initialize Default View
+    window.addEventListener('DOMContentLoaded', () => {
+      renderCaseTable(DEMO_CASES);
+    });
+  </script>
+</body>
+</html>

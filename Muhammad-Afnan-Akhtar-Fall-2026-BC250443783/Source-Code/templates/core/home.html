@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block title %}Early Warnings | Home{% endblock %}
+{% block content %}<div class="row justify-content-center"><div class="col-lg-9 text-center py-5">
+<span class="badge text-bg-primary mb-3">CS619 · Project Foundation</span><h1 class="display-5 fw-bold">Disease Surveillance &amp; Early Warnings</h1>
+<p class="lead text-secondary mt-3">A web-based platform for collecting disease reports, monitoring trends, and generating transparent signals that support public-health review.</p>
+<p class="text-secondary">This platform is a decision-support tool. Alerts require verification by authorized health personnel and do not constitute a diagnosis or confirmed outbreak.</p>
+<a class="btn btn-primary btn-lg mt-2" href="{% url 'login' %}">Staff Login</a>
+</div></div>{% endblock %}

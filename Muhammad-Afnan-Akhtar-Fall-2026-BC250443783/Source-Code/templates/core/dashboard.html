@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}Dashboard | Early Warnings{% endblock %}
+{% block content %}<h1 class="h2">Welcome, {{ request.user.get_full_name|default:request.user.username }}</h1><p class="text-secondary">Your role: {{ request.user.get_role_display }}</p><div class="alert alert-info">The dashboard foundation is ready. Surveillance metrics and workflows will be added in later milestones.</div>{% endblock %}
