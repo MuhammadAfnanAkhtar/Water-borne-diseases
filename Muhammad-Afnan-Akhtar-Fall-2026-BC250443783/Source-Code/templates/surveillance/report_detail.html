@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Report · {{ report.disease.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'surveillance:report_list' %}">Reports</a> {% icon "chevron-right" 12 %} <span>{{ report.period.label }}</span></div>
+  <h1>{{ report.disease.name }} <span class="badge {{ report.status|status_class }}" style="vertical-align:middle">{{ report.get_status_display }}</span></h1>
+  <p>{{ report.facility.name }} · {{ report.facility.district.name }}, {{ report.facility.district.get_province_display }} · {{ report.period.date_range }}</p></div>
+  <div class="actions">
+    {% if can_edit %}<a class="btn ghost" href="{% url 'surveillance:report_edit' report.pk %}">{% icon "edit" 18 %}Edit</a>{% endif %}
+    {% if can_submit %}<form method="post" action="{% url 'surveillance:report_submit' report.pk %}">{% csrf_token %}<button class="btn" type="submit">{% icon "send" 18 %}Submit for review</button></form>{% endif %}
+  </div></div>
+<div class="grid-main">
+  <div class="stack">
+    <div class="card"><div class="card-head"><h2>Counts</h2><span class="badge plain">Version {{ report.version_number }}</span></div>
+      <div class="evidence"><div><small>Total cases</small><b>{{ report.case_count }}</b></div><div><small>Suspected</small><b>{{ report.suspected_count|default_if_none:"–" }}</b></div><div><small>Confirmed</small><b>{{ report.confirmed_count|default_if_none:"–" }}</b></div>
+      <div><small>Hospitalised</small><b>{{ report.hospitalized_count|default_if_none:"–" }}</b></div><div><small>Deaths</small><b>{{ report.deaths_count|default_if_none:"–" }}</b></div></div>
+      {% if report.notes %}<dl class="kv"><dt>Notes</dt><dd>{{ report.notes|linebreaksbr }}</dd></dl>{% endif %}
+      {% if report.is_demo_data %}<p class="callout" style="margin-top:14px">{% icon "alert" 18 %}<span>Synthetic demonstration record.</span></p>{% endif %}
+    </div>
+    {% if report.review_comment %}<div class="card"><div class="card-head"><h2>Reviewer comment</h2></div><p>{{ report.review_comment }}</p></div>{% endif %}
+    {% if revisions %}<div class="card flat"><div class="card-head" style="padding:22px 28px 0"><h2>Correction history</h2></div><div class="table-wrap"><table class="tbl"><thead><tr><th>Revision</th><th>When</th><th>By</th><th>Change</th><th>Reason</th></tr></thead><tbody>
+      {% for rv in revisions %}<tr><td>r{{ rv.revision_number }}</td><td>{{ rv.created_at|date:"d M Y H:i" }}</td><td>{{ rv.changed_by.display_name|default:"–" }}</td><td>Cases {{ rv.previous_values.case_count }} → {{ rv.new_values.case_count }}</td><td>{{ rv.reason|truncatechars:70 }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+  </div>
+  <div class="stack">
+    <div class="card"><div class="card-head"><h2>Workflow</h2></div><dl class="kv">
+      <dt>Facility</dt><dd>{{ report.facility.name }}</dd><dt>Submitted by</dt><dd>{{ report.submitted_by.display_name|default:"–" }}</dd><dt>Submitted</dt><dd>{{ report.submitted_at|date:"d M Y H:i"|default:"–" }}</dd>
+      <dt>Reviewed by</dt><dd>{{ report.reviewed_by.display_name|default:"–" }}</dd><dt>Reviewed</dt><dd>{{ report.reviewed_at|date:"d M Y H:i"|default:"–" }}</dd></dl>
+      {% if report.status == "APPROVED" %}<div class="callout" style="margin-top:14px">{% icon "lock" 18 %}<span>Approved reports are immutable. A reviewer can return it for correction.</span></div>{% endif %}</div>
+    {% if can_approve or can_return %}
+    <div class="card"><div class="card-head"><h2>Review</h2></div>
+      <form method="post" action="{% url 'surveillance:report_review' report.pk %}" id="review-form">{% csrf_token %}
+        <input type="hidden" name="action" id="review-action" value="approve">
+        <div class="field"><label for="review-comment">Comment</label><textarea class="ctl" name="comment" id="review-comment" rows="3" placeholder="Required when rejecting or returning"></textarea></div>
+        <div class="btn-row">
+          {% if can_approve %}<button class="btn success" type="submit" onclick="document.getElementById('review-action').value='approve'">{% icon "check" 18 %}Approve</button>
+          <button class="btn danger" type="submit" onclick="document.getElementById('review-action').value='reject'">Reject</button>{% endif %}
+          {% if can_return %}<button class="btn warn" type="submit" onclick="document.getElementById('review-action').value='return'">Return for correction</button>{% endif %}
+        </div></form></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

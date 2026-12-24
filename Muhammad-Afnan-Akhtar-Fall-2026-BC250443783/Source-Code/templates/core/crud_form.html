@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}{% if is_new %}Add{% else %}Edit{% endif %} {{ cfg.singular }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url back_url %}">{{ cfg.title }}</a> {% icon "chevron-right" 12 %} <span>{% if is_new %}New{% else %}{{ obj }}{% endif %}</span></div>
+  <h1>{% if is_new %}Add {{ cfg.singular }}{% else %}Edit {{ cfg.singular }}{% endif %}</h1><p>{{ cfg.subtitle }}</p></div></div>
+<form method="post" class="card" style="max-width:920px" novalidate>{% csrf_token %}
+  {% include "includes/form_fields.html" %}
+  <div class="form-actions"><button class="btn" type="submit">{% icon "check" 18 %}Save</button><a class="btn ghost" href="{% url back_url %}">Cancel</a></div>
+</form>
+{% endblock %}

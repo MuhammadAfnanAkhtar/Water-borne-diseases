@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Completeness{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reporting completeness</h1><p>Share of facilities that submitted a report each week. Missing reports are never counted as zero cases.</p></div></div>
+{% include "analytics/_subnav.html" %}
+<form method="get" class="filters"><select class="ctl sel" name="weeks" data-autosubmit aria-label="Weeks"><option value="8" {% if weeks == 8 %}selected{% endif %}>Last 8 weeks</option><option value="12" {% if weeks == 12 %}selected{% endif %}>Last 12 weeks</option><option value="26" {% if weeks == 26 %}selected{% endif %}>Last 26 weeks</option></select></form>
+<div class="grid-main">
+  <div class="stack"><div class="card"><div class="card-head"><h2>Weekly completeness</h2></div><div class="chart-box" data-ewp-chart="lines" data-config="cmp-line"></div>{{ line|json_script:"cmp-line" }}</div>
+    <div class="card flat"><div class="table-wrap"><table class="tbl"><thead><tr><th>District</th><th class="num">Facilities</th><th class="num">Average</th><th class="num">Latest week</th></tr></thead><tbody>
+      {% for r in rows %}<tr><td>{{ r.district.name }}</td><td class="num">{{ r.facilities }}</td><td class="num strong">{{ r.avg }}%</td><td class="num">{{ r.latest }}%</td></tr>{% empty %}<tr><td colspan="4"><div class="empty-state">No data.</div></td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="stack"><div class="card"><div class="card-head"><h2>Overall</h2></div><div class="chart-box" data-ewp-chart="gauge" data-config="cmp-gauge"></div>{{ overall_gauge|json_script:"cmp-gauge" }}</div>
+    <div class="card"><div class="card-head"><h2>By district</h2></div><div class="chart-box" data-ewp-chart="hbars" data-config="cmp-bars"></div>{{ bars|json_script:"cmp-bars" }}</div></div>
+</div>
+{% endblock %}

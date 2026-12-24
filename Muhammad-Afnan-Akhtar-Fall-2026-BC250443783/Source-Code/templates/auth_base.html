@@ -1,0 +1,18 @@
+{% load static ewp %}<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Sign in{% endblock %} · Early Warnings</title>
+<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/ewp.css' %}"></head>
+<body>{% include "includes/icons.html" %}
+<main class="auth-wrap"><div class="auth-card">
+  <aside class="auth-side">
+    <div class="brand" style="color:#fff">{% include "includes/logo.html" %}<span class="brand-name">Early Warnings<small style="color:rgba(255,255,255,.7)">Pakistan</small></span></div>
+    <div><h2>See disease signals early.<br>Act before they spread.</h2><p>A secure, role-based platform that turns weekly facility reports from Punjab, Sindh, Khyber Pakhtunkhwa, Balochistan, Islamabad, AJK and Gilgit-Baltistan into explainable early-warning alerts.</p></div>
+    <ul><li>{% icon "clipboard" 20 %}Weekly aggregate reporting with review</li><li>{% icon "bell" 20 %}Transparent rule-based alerts</li><li>{% icon "map" 20 %}District maps and trend analytics</li></ul>
+  </aside>
+  <section class="auth-main">{% block auth %}{% endblock %}</section>
+</div></main>
+<script src="{% static 'js/app.js' %}"></script>
+</body></html>

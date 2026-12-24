@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Early-warning alerts</h1><p>Signals generated from approved reports. Each one needs human review – an alert is not a confirmed outbreak.</p></div>
+  <div class="actions">
+    <div class="dropdown"><button type="button" class="btn ghost" data-dropdown aria-expanded="false">{% icon "download" 18 %}Export {% icon "chevron-down" 14 %}</button>
+      <div class="menu" hidden><a href="{% url 'reporting:export_alerts' 'csv' %}{% qs_replace page='' %}">CSV</a><a href="{% url 'reporting:export_alerts' 'xlsx' %}{% qs_replace page='' %}">Excel (.xlsx)</a><a href="{% url 'reporting:export_alerts' 'pdf' %}{% qs_replace page='' %}">PDF</a></div></div>
+    {% if can_evaluate %}<form method="post" action="{% url 'early_warning:evaluate' %}">{% csrf_token %}<input type="hidden" name="last" value="4"><button class="btn" type="submit">{% icon "refresh" 18 %}Run evaluation</button></form>{% endif %}
+  </div></div>
+<div class="sev-tabs">{% for value, label, n in sev_counts %}<a class="sev-tab" href="?severity={{ value }}&status=open"><span class="sev-dot" style="background:var(--sev-{{ value|lower }})"></span>{{ label }} <b>{{ n }}</b></a>{% endfor %}</div>
+<form method="get" class="filters">
+  <div class="search">{% icon "search" 18 %}<input class="ctl" type="search" name="q" value="{{ g.q }}" placeholder="District, disease or text"></div>
+  <select class="ctl sel" name="status" data-autosubmit aria-label="Status"><option value="open" {% if default_state == "open" %}selected{% endif %}>Open alerts</option><option value="closed" {% if default_state == "closed" %}selected{% endif %}>Closed alerts</option><option value="" {% if default_state == "" %}selected{% endif %}>All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if default_state == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="severity" data-autosubmit aria-label="Severity"><option value="">Any severity</option>{% for value, label, n in sev_counts %}<option value="{{ value }}" {% if g.severity == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="disease" data-autosubmit aria-label="Disease"><option value="">All diseases</option>{% for d in diseases %}<option value="{{ d.pk }}" {% if g.disease == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="province" data-autosubmit aria-label="Province"><option value="">All provinces</option>{% for v, l in provinces %}<option value="{{ v }}" {% if g.province == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="district" data-autosubmit aria-label="District"><option value="">All districts</option>{% for d in districts %}<option value="{{ d.pk }}" {% if g.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <button class="btn ghost sm" type="submit">Apply</button><a class="btn ghost sm" href="{% url 'early_warning:alert_list' %}">Reset</a>
+</form>
+<div class="card flat"><div class="table-wrap"><table class="tbl">
+<thead><tr><th>Severity</th><th>Alert</th><th>District</th><th class="num">Cases</th><th class="num">vs baseline</th><th>Status</th><th>Assigned</th><th>Week</th></tr></thead><tbody>
+{% for a in page %}<tr>
+  <td><span class="badge {{ a.severity|sev_class }}">{{ a.get_severity_display }}</span></td>
+  <td><a class="row-link" href="{% url 'early_warning:alert_detail' a.pk %}">{{ a.disease.name }}</a><div class="muted" style="font-size:12.5px">{{ a.reference }} · {{ a.rule.name|truncatechars:34 }}</div></td>
+  <td>{{ a.district.name }}<div class="muted" style="font-size:12.5px">{{ a.district.get_province_display }}</div></td>
+  <td class="num strong">{{ a.observed_cases }}</td>
+  <td class="num">{% if a.percentage_change != None %}{{ a.percentage_change|floatformat:0 }}%{% else %}–{% endif %}</td>
+  <td><span class="badge {{ a.status|status_class }}">{{ a.get_status_display }}</span></td>
+  <td>{{ a.assigned_to.display_name|default:"–" }}</td><td class="muted">{{ a.period_start|date:"d M" }}</td></tr>
+{% empty %}<tr><td colspan="8"><div class="empty-state">{% icon "check-circle" 36 %}<p>No alerts match these filters.</p></div></td></tr>{% endfor %}
+</tbody></table></div>{% include "includes/pagination.html" %}</div>
+{% endblock %}

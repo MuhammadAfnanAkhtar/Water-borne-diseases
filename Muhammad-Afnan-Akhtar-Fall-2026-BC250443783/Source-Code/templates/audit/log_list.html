@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit log</h1><p>{{ total }} events. Records are append-only and cannot be edited or deleted.</p></div></div>
+<form method="get" class="filters">
+  <div class="search">{% icon "search" 18 %}<input class="ctl" type="search" name="q" value="{{ g.q }}" placeholder="Search summary, user or ID"></div>
+  <select class="ctl sel" name="action" data-autosubmit aria-label="Action"><option value="">All actions</option>{% for a in actions %}<option value="{{ a }}" {% if g.action == a %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="object_type" data-autosubmit aria-label="Object"><option value="">All objects</option>{% for t in types %}<option value="{{ t }}" {% if g.object_type == t %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>
+  <input class="ctl" type="date" name="from" value="{{ g.from }}" aria-label="From"><input class="ctl" type="date" name="to" value="{{ g.to }}" aria-label="To">
+  <button class="btn ghost sm" type="submit">Apply</button><a class="btn ghost sm" href="{% url 'audit:log_list' %}">Reset</a>
+</form>
+<div class="card flat"><div class="table-wrap"><table class="tbl"><thead><tr><th>When</th><th>User</th><th>Action</th><th>Object</th><th>Summary</th></tr></thead><tbody>
+{% for e in page %}<tr><td class="muted">{{ e.created_at|date:"d M Y H:i" }}</td><td>{{ e.actor_label|default:"System" }}</td><td><span class="badge plain">{{ e.action }}</span></td><td>{{ e.object_type }} {{ e.object_id }}</td><td>{{ e.summary }}</td></tr>
+{% empty %}<tr><td colspan="5"><div class="empty-state">No events.</div></td></tr>{% endfor %}</tbody></table></div>{% include "includes/pagination.html" %}</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Map{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Pakistan map</h1><p>{{ disease.name|default:"All diseases" }} · {{ period_text }}</p></div></div>
+{% include "analytics/_subnav.html" %}
+<form method="get" class="filters">
+  <select class="ctl sel" name="disease" data-autosubmit aria-label="Disease"><option value="">All diseases</option>{% for d in diseases %}<option value="{{ d.code }}" {% if disease.pk == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="weeks" data-autosubmit aria-label="Window"><option value="1" {% if weeks == 1 %}selected{% endif %}>Latest week</option><option value="4" {% if weeks == 4 %}selected{% endif %}>Last 4 weeks</option></select>
+</form>
+<div class="grid-main">
+  <div class="card"><div class="chart-box" data-ewp-chart="map" data-config="pk-map"></div>{{ map|json_script:"pk-map" }}<p class="muted" style="font-size:12.5px;margin-top:8px">Schematic map – province outlines are approximate.</p></div>
+  <div class="card"><div class="card-head"><h2>Highest burden</h2></div><ul class="rank-list">{% for d in ranked %}<li><a href="{{ d.href|default:'#' }}">{{ d.name }}<b>{{ d.value }}</b></a></li>{% empty %}<li class="muted">No data.</li>{% endfor %}</ul></div>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}{% if is_new %}New report{% else %}Edit report{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'surveillance:report_list' %}">Reports</a> {% icon "chevron-right" 12 %} <span>{% if is_new %}New{% else %}Edit{% endif %}</span></div>
+  <h1>{% if is_new %}New weekly report{% else %}Edit report{% endif %}</h1><p>Enter aggregate counts only. Zero is a valid report; if nothing was reported, submit nothing – missing is never treated as zero.</p></div></div>
+<form method="post" class="card" style="max-width:920px" novalidate>{% csrf_token %}
+  {% include "includes/form_fields.html" %}
+  {% if needs_reason %}<div class="field"><label for="reason">Reason for correction *</label><input class="ctl" name="reason" id="reason" placeholder="What changed and why?"><span class="help">Recorded in the revision history.</span></div>{% endif %}
+  <div class="form-actions"><button class="btn ghost" type="submit">{% icon "check" 18 %}Save draft</button><button class="btn" type="submit" name="submit" value="1">{% icon "send" 18 %}Save &amp; submit</button><a class="btn ghost" href="{% url 'surveillance:report_list' %}">Cancel</a></div>
+</form>
+{% endblock %}

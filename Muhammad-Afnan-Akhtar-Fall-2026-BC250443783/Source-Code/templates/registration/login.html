@@ -1,0 +1,17 @@
+{% extends "auth_base.html" %}
+{% load ewp %}
+{% block auth %}
+<h1>Welcome back</h1><p>Sign in to the Pakistan disease surveillance workspace.</p>
+<form method="post" novalidate>{% csrf_token %}
+  {% if form.errors %}<div class="alert-box">Incorrect username or password, or the account is inactive.</div>{% endif %}
+  <div class="field"><label for="id_username">Username</label>{{ form.username }}</div>
+  <div class="field"><label for="id_password">Password</label>{{ form.password }}</div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <div class="btn-row" style="justify-content:space-between;margin-top:6px"><button class="btn" type="submit">Sign in {% icon "arrow-up-right" 18 %}</button><a href="{% url 'accounts:password_reset' %}">Forgot password?</a></div>
+</form>
+{% if demo_accounts %}
+<div class="demo-box"><small>Demo mode · one click sign-in (password <b>{{ demo_password }}</b>)</small>
+  <div class="demo-grid">{% for username, label, ic in demo_accounts %}
+    <button type="button" class="demo-btn" data-fill-login="{{ username }}" data-password="{{ demo_password }}">{% icon ic 20 %}<span>{{ label }}<small>{{ username }}</small></span></button>{% endfor %}</div></div>
+{% endif %}
+{% endblock %}

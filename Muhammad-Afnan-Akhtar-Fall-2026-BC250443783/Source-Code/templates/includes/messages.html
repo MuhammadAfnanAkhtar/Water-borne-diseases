@@ -1,0 +1,4 @@
+{% load ewp %}
+{% if messages %}<div class="messages" role="status">
+{% for m in messages %}<div class="msg {{ m.tags }}">{% if m.tags == "success" %}{% icon "check-circle" 20 %}{% else %}{% icon "alert" 20 %}{% endif %}<span>{{ m }}</span><button type="button" data-dismiss aria-label="Dismiss">{% icon "x" 16 %}</button></div>{% endfor %}
+</div>{% endif %}

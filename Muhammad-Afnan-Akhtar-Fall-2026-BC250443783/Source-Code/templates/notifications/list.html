@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Notifications</h1><p>{{ unread }} unread</p></div>
+  <div class="actions"><a class="btn ghost" href="?state={% if state == 'unread' %}{% else %}unread{% endif %}">{% if state == "unread" %}Show all{% else %}Unread only{% endif %}</a>
+  <form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}<button class="btn" type="submit">Mark all as read</button></form></div></div>
+<div class="card flat rows-card">{% for n in page %}
+  <div class="row-line {% if not n.is_read %}unread{% endif %}"><div class="chip-ico" style="background:var(--accent-soft)">{% icon "bell" 18 %}</div>
+    <div class="grow"><b>{{ n.title }}</b><div class="muted" style="font-size:13px">{{ n.message }}</div><small class="muted">{{ n.created_at|date:"d M Y H:i" }}</small></div>
+    <div class="btn-row">{% if n.link_url %}<form method="post" action="{% url 'notifications:read' n.pk %}">{% csrf_token %}<input type="hidden" name="go" value="1"><button class="btn sm" type="submit">Open</button></form>{% endif %}
+    {% if not n.is_read %}<form method="post" action="{% url 'notifications:read' n.pk %}">{% csrf_token %}<button class="btn ghost sm" type="submit">Mark read</button></form>{% else %}<form method="post" action="{% url 'notifications:unread' n.pk %}">{% csrf_token %}<button class="btn ghost sm" type="submit">Mark unread</button></form>{% endif %}</div></div>
+{% empty %}<div class="empty-state">{% icon "bell" 36 %}<p>You are all caught up.</p></div>{% endfor %}</div>
+{% include "includes/pagination.html" %}
+{% endblock %}

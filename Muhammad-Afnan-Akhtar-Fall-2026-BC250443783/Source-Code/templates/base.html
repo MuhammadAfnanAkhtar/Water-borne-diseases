@@ -1,0 +1,63 @@
+{% load static ewp %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · {{ PLATFORM_NAME }}</title>
+  <meta name="description" content="Disease Surveillance and Early-Warning Platform for Pakistan">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/ewp.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+{% include "includes/icons.html" %}
+<div class="stage">
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" href="{% url 'dashboard' %}" aria-label="{{ PLATFORM_NAME }} home">{% include "includes/logo.html" %}<span class="brand-name">{{ PLATFORM_NAME }}<small>Pakistan</small></span></a>
+    <nav class="nav-pill" aria-label="Main">
+      {% for key, label, url in nav_items %}<a href="{{ url }}" class="{% if nav == key %}is-active{% endif %}">{{ label }}</a>{% endfor %}
+      {% if admin_menu %}
+      <div class="dropdown"><button type="button" class="nav-link {% if nav == 'admin' %}is-active{% endif %}" data-dropdown aria-haspopup="true" aria-expanded="false">Administration {% icon "chevron-down" 14 %}</button>
+        <div class="menu left" hidden>{% for label, url, ic in admin_menu %}<a href="{{ url }}">{% icon ic 18 %}{{ label }}</a>{% endfor %}</div></div>
+      {% endif %}
+    </nav>
+    <div class="top-actions">
+      <div class="dropdown"><button type="button" class="round-btn" data-dropdown aria-label="Help" aria-expanded="false">{% icon "help" 22 %}</button>
+        <div class="menu" hidden><div class="menu-head"><b>How alerts work</b><span>Rule-based signals from approved weekly reports. Always reviewed by a person – never an automatic outbreak declaration.</span></div>
+        <a href="{% url 'surveillance:report_list' %}">{% icon "clipboard" 18 %}Weekly reporting</a>
+        {% if user.is_super_admin or user.is_central or user.is_district_officer %}<a href="{% url 'early_warning:alert_list' %}">{% icon "bell" 18 %}Alert workflow</a>{% endif %}</div></div>
+      <a class="round-btn" href="{% if user.is_super_admin %}{% url 'surveillance:period_list' %}{% else %}{% url 'surveillance:report_list' %}{% endif %}" title="Epi week {{ epi_week }}, {{ epi_year }}" aria-label="Epi week {{ epi_week }}">{% icon "calendar" 22 %}</a>
+      <div class="dropdown"><button type="button" class="round-btn" data-dropdown aria-label="Search" aria-expanded="false">{% icon "search" 22 %}</button>
+        <div class="menu menu-wide" hidden><form action="{% url 'core:search' %}" method="get" style="padding:6px"><input class="ctl" type="search" name="q" placeholder="Search districts, facilities, alerts…" autocomplete="off" minlength="2" required></form></div></div>
+      <div class="dropdown"><button type="button" class="round-btn" data-dropdown aria-label="Notifications" aria-expanded="false">{% icon "bell" 22 %}{% if unread_count %}<span class="dot"></span>{% endif %}</button>
+        <div class="menu menu-wide" hidden>
+          <div class="menu-head"><b>Notifications</b><span>{{ unread_count }} unread</span></div>
+          {% for n in nav_notifications %}<a href="{{ n.link_url|default:'/notifications/' }}" class="notif {% if not n.is_read %}unread{% endif %}"><span><b>{{ n.title|truncatechars:60 }}</b><small>{{ n.created_at|date:"d M, H:i" }}</small></span></a>
+          {% empty %}<div class="empty-state" style="padding:18px">You're all caught up.</div>{% endfor %}
+          <hr><a href="{% url 'notifications:list' %}">View all notifications</a>
+        </div></div>
+      <div class="dropdown"><button type="button" class="user-chip" data-dropdown aria-label="Account menu" aria-expanded="false"><span class="avatar">{{ user.initials }}</span>{% icon "chevron-down" 18 %}</button>
+        <div class="menu" hidden>
+          <div class="menu-head"><b>{{ user.display_name }}</b><span>{{ user.get_role_display }} · {{ user.scope_label }}</span></div>
+          <a href="{% url 'accounts:profile' %}">{% icon "user" 18 %}My profile</a>
+          <a href="{% url 'accounts:password_change' %}">{% icon "key" 18 %}Change password</a>
+          <a href="{% url 'reporting:export_center' %}">{% icon "download" 18 %}Export centre</a>
+          <hr><form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit">{% icon "logout" 18 %}Sign out</button></form>
+        </div></div>
+    </div>
+  </header>
+  {% if DEMO_MODE %}<div class="demo-banner">{% icon "alert" 18 %}<span><b>Demonstration data.</b> All figures are synthetic and for training only – alerts are signals for review, not confirmed outbreaks.</span></div>{% endif %}
+  {% include "includes/messages.html" %}
+  {% block content %}{% endblock %}
+  <footer class="footer"><span>{{ PLATFORM_NAME }} · {{ PLATFORM_TAGLINE }}</span><span>Epidemiological week {{ epi_week }}, {{ epi_year }} · {{ today|date:"d M Y" }}</span></footer>
+</div>
+</div>
+<script src="{% static 'js/ewp-charts.js' %}"></script>
+<script src="{% static 'js/pakistan-geo.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

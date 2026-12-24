@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Disease reports{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Disease reports</h1><p>Weekly aggregate counts by facility. Only approved reports feed analytics and the alert engine.</p></div>
+  <div class="actions">
+    {% if review_count %}<a class="btn warn" href="?status=SUBMITTED">{% icon "inbox" 18 %}{{ review_count }} awaiting review</a>{% endif %}
+    <div class="dropdown"><button type="button" class="btn ghost" data-dropdown aria-expanded="false">{% icon "download" 18 %}Export {% icon "chevron-down" 14 %}</button>
+      <div class="menu" hidden><a href="{% url 'reporting:export_reports' 'csv' %}{% qs_replace page='' %}">CSV</a><a href="{% url 'reporting:export_reports' 'xlsx' %}{% qs_replace page='' %}">Excel (.xlsx)</a><a href="{% url 'reporting:export_reports' 'pdf' %}{% qs_replace page='' %}">PDF</a></div></div>
+    {% if can_create %}<a class="btn" href="{% url 'surveillance:report_create' %}">{% icon "plus" 18 %}New report</a>{% endif %}
+  </div></div>
+<form method="get" class="filters">
+  <div class="search">{% icon "search" 18 %}<input class="ctl" type="search" name="q" value="{{ g.q }}" placeholder="Facility, disease or district"></div>
+  <select class="ctl sel" name="disease" data-autosubmit aria-label="Disease"><option value="">All diseases</option>{% for d in opts.diseases %}<option value="{{ d.pk }}" {% if g.disease == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="status" data-autosubmit aria-label="Status"><option value="">Any status</option>{% for v, l in opts.statuses %}<option value="{{ v }}" {% if g.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="period" data-autosubmit aria-label="Period"><option value="">All periods</option>{% for p in opts.periods %}<option value="{{ p.pk }}" {% if g.period == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.label }}</option>{% endfor %}</select>
+  {% if not user.is_reporter %}<select class="ctl sel" name="district" data-autosubmit aria-label="District"><option value="">All districts</option>{% for d in opts.districts %}<option value="{{ d.pk }}" {% if g.district == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>{% endif %}
+  <button class="btn ghost sm" type="submit">Apply</button>{% if filter_labels %}<a class="btn ghost sm" href="{% url 'surveillance:report_list' %}">Clear</a>{% endif %}
+</form>
+{% if filter_labels %}<div class="chips">{% for l in filter_labels %}<span class="chip">{{ l }}</span>{% endfor %}</div>{% endif %}
+<div class="card flat"><div class="table-wrap"><table class="tbl">
+<thead><tr><th>Period</th><th>Disease</th><th>Facility</th><th class="num">Cases</th><th class="num">Confirmed</th><th class="num">Deaths</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in page %}<tr>
+  <td class="strong">{{ r.period.label }}<div class="muted" style="font-weight:400;font-size:12.5px">{{ r.period.date_range }}</div></td>
+  <td><a class="row-link" href="{% url 'surveillance:report_detail' r.pk %}">{{ r.disease.name }}</a></td>
+  <td>{{ r.facility.name }}<div class="muted" style="font-size:12.5px">{{ r.facility.district.name }}</div></td>
+  <td class="num strong">{{ r.case_count }}</td><td class="num">{{ r.confirmed_count|default_if_none:"–" }}</td><td class="num">{{ r.deaths_count|default_if_none:"–" }}</td>
+  <td><span class="badge {{ r.status|status_class }}">{{ r.get_status_display }}</span></td>
+  <td class="actions"><a class="btn ghost sm" href="{% url 'surveillance:report_detail' r.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="8"><div class="empty-state">{% icon "clipboard" 36 %}<p>No reports match these filters.</p></div></td></tr>{% endfor %}
+</tbody></table></div>{% include "includes/pagination.html" %}</div>
+{% endblock %}

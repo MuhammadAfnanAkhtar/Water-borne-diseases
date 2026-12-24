@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}{{ alert.reference }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'early_warning:alert_list' %}">Alerts</a> {% icon "chevron-right" 12 %} <span>{{ alert.reference }}</span></div>
+  <h1>{{ alert.disease.name }} · {{ alert.district.name }}</h1>
+  <p><span class="badge {{ alert.severity|sev_class }}">{{ alert.get_severity_display }}</span> <span class="badge {{ alert.status|status_class }}">{{ alert.get_status_display }}</span> &nbsp;{{ alert.district.get_province_display }} · week of {{ alert.period_start|date:"d M Y" }}</p></div>
+  <div class="actions">{% for key, label, needs_reason, style in actions %}
+    <button type="button" class="btn {{ style }}" data-open-dialog="action-dialog" data-action="{{ key }}" data-title="{{ label }}" data-reason="{% if needs_reason %}1{% else %}0{% endif %}" data-style="{{ style }}">{{ label }}</button>{% endfor %}</div></div>
+<div class="callout" style="margin-bottom:22px">{% icon "alert" 20 %}<span>{{ alert.signal_summary }}</span></div>
+<div class="grid-main">
+  <div class="stack">
+    <div class="card"><div class="card-head"><div><h2>Why this alert fired</h2><p>Rule “{{ alert.rule.name }}” (v{{ alert.rule_version_snapshot }}) · {{ alert.rule.threshold_text }} · minimum {{ alert.rule.minimum_current_cases }} cases</p></div></div>
+      <div class="evidence"><div><small>Observed cases</small><b>{{ alert.observed_cases }}</b></div><div><small>Baseline</small><b>{{ alert.baseline_cases|default_if_none:"–" }}</b></div>
+        <div><small>Change</small><b>{% if alert.percentage_change != None %}{{ alert.percentage_change|floatformat:0 }}%{% else %}–{% endif %}</b></div><div><small>Trigger level</small><b>{{ alert.threshold_value|floatformat:1 }}</b></div></div>
+      <div class="chart-box" data-ewp-chart="lines" data-config="alert-chart"></div>{{ chart|json_script:"alert-chart" }}
+      {% if evidence.baseline_periods %}<p style="color:var(--muted);font-size:13px;margin-top:10px">Baseline = mean of {{ evidence.baseline_periods|length }} preceding periods:{% for b in evidence.baseline_periods %} {{ b.period }} ({{ b.cases }}){% if not forloop.last %},{% endif %}{% endfor %}. Method {{ evidence.algorithm_version }}; approved reports only.</p>{% endif %}
+    </div>
+    <div class="card"><div class="card-head"><h2>Investigation</h2>{% if can_note %}<button type="button" class="btn sm" data-open-dialog="note-dialog">{% icon "plus" 16 %}Add note</button>{% endif %}</div>
+      {% for inv in investigations %}<div style="padding:14px 0;border-top:1px solid var(--line)"><div class="muted" style="font-size:12.5px;color:var(--muted)">{{ inv.started_at|date:"d M Y H:i" }} · {{ inv.investigator.display_name|default:"–" }} · <span class="badge plain">{{ inv.get_outcome_display }}</span></div>
+        {% if inv.finding %}<p style="margin-top:6px"><b>Finding.</b> {{ inv.finding }}</p>{% endif %}{% if inv.action_taken %}<p style="margin-top:4px"><b>Action.</b> {{ inv.action_taken }}</p>{% endif %}</div>
+      {% empty %}<div class="empty-state" style="padding:18px">No investigation notes yet.</div>{% endfor %}
+    </div>
+  </div>
+  <div class="stack">
+    <div class="card"><div class="card-head"><h2>Details</h2></div><dl class="kv">
+      <dt>Reference</dt><dd>{{ alert.reference }}</dd><dt>Generated</dt><dd>{{ alert.generated_at|date:"d M Y H:i" }}</dd><dt>Assigned to</dt><dd>{{ alert.assigned_to.display_name|default:"Unassigned" }}</dd>
+      <dt>Period</dt><dd>{{ alert.period_start|date:"d M" }} – {{ alert.period_end|date:"d M Y" }}</dd>{% if alert.closed_at %}<dt>Closed</dt><dd>{{ alert.closed_at|date:"d M Y H:i" }}</dd>{% endif %}</dl>
+      {% if alert.resolution_summary %}<div class="callout" style="margin-top:14px"><span><b>Outcome:</b> {{ alert.resolution_summary }}</span></div>{% endif %}
+      {% if can_reassign %}<form method="post" action="{% url 'early_warning:alert_assign' alert.pk %}" style="margin-top:16px">{% csrf_token %}<div class="field"><label for="reassign">Reassign investigator</label><select class="ctl sel" name="assignee" id="reassign">{% for u in assignable %}<option value="{{ u.pk }}" {% if alert.assigned_to_id == u.pk %}selected{% endif %}>{{ u.display_name }}</option>{% endfor %}</select></div><button class="btn ghost sm" type="submit">Reassign</button></form>{% endif %}</div>
+    <div class="card"><div class="card-head"><h2>Status history</h2></div><ol class="timeline">
+      {% for h in history %}<li><div class="t">{{ h.created_at|date:"d M Y H:i" }} · {{ h.changed_by.display_name|default:"System" }}</div><b>{{ h.to_status|humanize_status }}</b>{% if h.comment %}<p>{{ h.comment }}</p>{% endif %}</li>{% endfor %}</ol></div>
+    {% if related %}<div class="card"><div class="card-head"><h2>Other alerts in {{ alert.district.name }}</h2></div><ul class="rank-list">{% for r in related %}<li><a href="{% url 'early_warning:alert_detail' r.pk %}">{{ r.disease.name }}<b><span class="badge {{ r.status|status_class }}">{{ r.get_status_display }}</span></b></a></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+</div>
+
+<dialog class="modal" id="action-dialog"><form method="post" action="{% url 'early_warning:alert_action' alert.pk %}">{% csrf_token %}
+  <input type="hidden" name="action" value="">
+  <h3 data-dialog-title>Update alert</h3><p class="sub">The change, your name and your note are recorded in the alert history and audit log.</p>
+  <div class="field" data-assignee-wrap hidden><label for="assignee">Investigator</label><select class="ctl sel" name="assignee" id="assignee">{% for u in assignable %}<option value="{{ u.pk }}" {% if u.pk == user.pk %}selected{% endif %}>{{ u.display_name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="comment">Note</label><textarea class="ctl" name="comment" id="comment" rows="3"></textarea></div>
+  <div class="btn-row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close-dialog>Cancel</button><button type="submit" class="btn" data-submit-btn>Confirm</button></div></form></dialog>
+<dialog class="modal" id="note-dialog"><form method="post" action="{% url 'early_warning:alert_investigation' alert.pk %}">{% csrf_token %}
+  <h3>Add investigation note</h3><p class="sub">Never include patient names or identifiers.</p>
+  <div class="field"><label for="finding">Finding</label><textarea class="ctl" name="finding" id="finding" rows="3"></textarea></div>
+  <div class="field"><label for="action_taken">Action taken</label><textarea class="ctl" name="action_taken" id="action_taken" rows="3"></textarea></div>
+  <div class="field"><label for="outcome">Outcome</label><select class="ctl sel" name="outcome" id="outcome">{% for v, l in inv_form.fields.outcome.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+  <div class="btn-row" style="justify-content:flex-end"><button type="button" class="btn ghost" data-close-dialog>Cancel</button><button type="submit" class="btn">Save note</button></div></form></dialog>
+{% endblock %}

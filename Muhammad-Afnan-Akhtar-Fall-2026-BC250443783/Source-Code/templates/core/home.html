@@ -1,0 +1,11 @@
+{% extends "auth_base.html" %}{% load ewp %}
+{% block title %}Disease Surveillance and Early-Warning Platform{% endblock %}
+{% block auth %}
+<h1>Disease Surveillance &amp; Early-Warning Platform</h1>
+<p>National and district disease monitoring for Pakistan, built for facility reporters, district health officers and central analysts.</p>
+<div class="stack" style="gap:12px;margin-bottom:26px">
+  <div class="callout">{% icon "shield" 22 %}<span>Aggregate weekly counts only – no patient-identifiable data is collected.</span></div>
+  <div class="callout">{% icon "bell" 22 %}<span>Alerts are explainable signals for human review, never automatic outbreak declarations.</span></div>
+</div>
+<div class="btn-row"><a class="btn" href="{% url 'accounts:login' %}">Sign in {% icon "arrow-up-right" 18 %}</a></div>
+{% endblock %}

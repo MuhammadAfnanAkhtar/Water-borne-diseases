@@ -1,0 +1,2 @@
+{% extends "auth_base.html" %}{% load ewp %}{% block title %}Not found{% endblock %}
+{% block auth %}<h1>Page not found</h1><p>The page or record you asked for does not exist, or is outside the area you are authorised to see.</p><div class="btn-row"><a class="btn" href="{% url 'dashboard' %}">Back to dashboard</a></div>{% endblock %}

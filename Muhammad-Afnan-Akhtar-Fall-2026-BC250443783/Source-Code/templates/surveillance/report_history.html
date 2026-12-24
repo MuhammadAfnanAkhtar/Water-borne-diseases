@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% load ewp %}{% block title %}Correction history{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Correction history</h1><p>Every change made to a report after its first submission.</p></div></div>
+<div class="card flat"><div class="table-wrap"><table class="tbl"><thead><tr><th>When</th><th>Report</th><th>Facility</th><th>Rev.</th><th class="num">Cases</th><th>By</th><th>Reason</th></tr></thead><tbody>
+{% for rv in page %}<tr><td>{{ rv.created_at|date:"d M Y H:i" }}</td><td><a class="row-link" href="{% url 'surveillance:report_detail' rv.report.pk %}">{{ rv.report.disease.name }} · {{ rv.report.period.label }}</a></td><td>{{ rv.report.facility.name }}</td><td>r{{ rv.revision_number }}</td><td class="num">{{ rv.previous_values.case_count }} → {{ rv.new_values.case_count }}</td><td>{{ rv.changed_by.display_name|default:"–" }}</td><td>{{ rv.reason|truncatechars:60 }}</td></tr>
+{% empty %}<tr><td colspan="7"><div class="empty-state">{% icon "file" 36 %}<p>No corrections yet.</p></div></td></tr>{% endfor %}</tbody></table></div>{% include "includes/pagination.html" %}</div>
+{% endblock %}

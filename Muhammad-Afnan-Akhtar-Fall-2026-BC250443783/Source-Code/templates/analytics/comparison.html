@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}District comparison{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>District comparison</h1><p>{{ disease.name|default:"All diseases" }} · {{ period_text }}</p></div></div>
+{% include "analytics/_subnav.html" %}
+<form method="get" class="filters">
+  <select class="ctl sel" name="disease" data-autosubmit aria-label="Disease"><option value="">All diseases</option>{% for d in diseases %}<option value="{{ d.code }}" {% if disease.pk == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="weeks" data-autosubmit aria-label="Window"><option value="1" {% if weeks == 1 %}selected{% endif %}>Latest week</option><option value="4" {% if weeks == 4 %}selected{% endif %}>Last 4 weeks</option><option value="8" {% if weeks == 8 %}selected{% endif %}>Last 8 weeks</option></select>
+</form>
+<div class="grid-main">
+  <div class="card"><div class="card-head"><h2>Top districts by rate</h2></div><div class="chart-box" data-ewp-chart="hbars" data-config="cmp-chart"></div>{{ chart|json_script:"cmp-chart" }}</div>
+  <div class="card flat"><div class="table-wrap"><table class="tbl"><thead><tr><th>District</th><th class="num">Cases</th><th class="num">Deaths</th><th class="num">Rate /100k</th><th class="num">Change</th><th class="num">Open alerts</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td>{{ r.district.name }}<div class="muted" style="font-size:12.5px">{{ r.district.get_province_display }}</div></td><td class="num strong">{{ r.cases }}</td><td class="num">{{ r.deaths }}</td><td class="num">{{ r.rate|default_if_none:"–" }}</td><td class="num">{% if r.change != None %}{{ r.change|signed }}%{% else %}–{% endif %}</td><td class="num">{{ r.alerts }}</td></tr>
+    {% empty %}<tr><td colspan="6"><div class="empty-state">No approved data for this window.</div></td></tr>{% endfor %}</tbody></table></div></div>
+</div>
+{% endblock %}

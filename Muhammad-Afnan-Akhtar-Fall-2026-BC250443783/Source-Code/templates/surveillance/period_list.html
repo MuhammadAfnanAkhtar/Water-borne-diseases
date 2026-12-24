@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load ewp %}{% block title %}Reporting periods{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reporting periods</h1><p>Weekly windows (Monday–Sunday). Closing a period stops submissions and lets the engine evaluate it.</p></div>
+  <div class="actions"><form method="post" action="{% url 'surveillance:period_generate' %}">{% csrf_token %}<button class="btn ghost" type="submit">{% icon "refresh" 18 %}Generate recent weeks</button></form></div></div>
+<div class="grid-main">
+<div class="card flat"><div class="subnav" style="padding:18px 22px 0;margin:0"><a href="?" class="{% if not state %}is-active{% endif %}">All</a><a href="?state=open" class="{% if state == 'open' %}is-active{% endif %}">Open</a><a href="?state=closed" class="{% if state == 'closed' %}is-active{% endif %}">Closed</a></div>
+<div class="table-wrap"><table class="tbl"><thead><tr><th>Label</th><th>Type</th><th>Dates</th><th>Status</th><th></th></tr></thead><tbody>
+{% for p in page %}<tr><td class="strong">{{ p.label }}</td><td>{{ p.get_period_type_display }}</td><td>{{ p.date_range }}</td><td><span class="badge {% if p.is_closed %}off{% else %}on{% endif %}">{% if p.is_closed %}Closed{% else %}Open{% endif %}</span></td>
+<td class="actions"><form method="post" action="{% url 'surveillance:period_toggle' p.pk %}" style="display:inline">{% csrf_token %}{% if not p.is_closed %}<input type="hidden" name="evaluate" value="1">{% endif %}<button class="btn ghost sm" type="submit">{% if p.is_closed %}Reopen{% else %}Close &amp; evaluate{% endif %}</button></form></td></tr>
+{% empty %}<tr><td colspan="5"><div class="empty-state">No periods.</div></td></tr>{% endfor %}</tbody></table></div>{% include "includes/pagination.html" %}</div>
+<form method="post" action="{% url 'surveillance:period_create' %}" class="card" novalidate>{% csrf_token %}<div class="card-head"><h2>Add a period</h2></div>
+  {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}<button class="btn" type="submit">{% icon "plus" 18 %}Create period</button></form>
+</div>
+{% endblock %}

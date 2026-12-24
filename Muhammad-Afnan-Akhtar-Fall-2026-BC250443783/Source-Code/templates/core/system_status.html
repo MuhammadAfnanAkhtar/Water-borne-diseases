@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load ewp %}{% block title %}System status{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>System status</h1><p>Data volumes, environment and early-warning engine runs.</p></div>
+  <div class="actions"><form method="post" action="{% url 'early_warning:evaluate' %}">{% csrf_token %}<input type="hidden" name="last" value="4"><input type="hidden" name="next" value="/system-status/"><button class="btn" type="submit">{% icon "refresh" 18 %}Run evaluation now</button></form></div></div>
+<div class="kpi-row">{% for label, n in counts %}<div class="kpi"><small>{{ label }}</small><b>{{ n|intcomma_plain }}</b></div>{% endfor %}</div>
+<div class="grid-2">
+  <div class="card"><div class="card-head"><h2>Environment</h2></div><dl class="kv">{% for k, v in env %}<dt>{{ k }}</dt><dd>{{ v }}</dd>{% endfor %}
+    <dt>Open period</dt><dd>{{ open_period.label|default:"–" }}</dd><dt>Latest closed</dt><dd>{{ latest_closed.label|default:"–" }}</dd></dl></div>
+  <div class="card"><div class="card-head"><h2>Last engine run</h2></div>
+    {% if last_run %}<dl class="kv"><dt>Started</dt><dd>{{ last_run.started_at|date:"d M Y H:i" }}</dd><dt>Trigger</dt><dd>{{ last_run.trigger }}</dd><dt>Result</dt><dd><span class="badge {% if last_run.success %}on{% else %}sev-critical{% endif %}">{% if last_run.success %}Success{% else %}Failed{% endif %}</span></dd>
+    <dt>Alerts created</dt><dd>{{ last_run.alerts_created }} new · {{ last_run.alerts_updated }} updated</dd><dt>Skipped</dt><dd>{{ last_run.skipped }} combinations</dd></dl>
+    {% else %}<div class="empty-state">No evaluation has run yet.</div>{% endif %}</div>
+</div>
+<div class="card flat" style="margin-top:24px"><div class="card-head" style="padding:22px 28px 0"><h2>Recent evaluation runs</h2></div><div class="table-wrap"><table class="tbl"><thead><tr><th>Started</th><th>Trigger</th><th>By</th><th class="num">Periods</th><th class="num">Created</th><th class="num">Updated</th><th class="num">Skipped</th><th>Status</th></tr></thead><tbody>
+{% for r in runs %}<tr><td>{{ r.started_at|date:"d M Y H:i" }}</td><td>{{ r.trigger }}</td><td>{{ r.triggered_by.display_name|default:"system" }}</td><td class="num">{{ r.periods_evaluated }}</td><td class="num">{{ r.alerts_created }}</td><td class="num">{{ r.alerts_updated }}</td><td class="num">{{ r.skipped }}</td><td><span class="badge {% if r.success %}on{% else %}sev-critical{% endif %}">{% if r.success %}OK{% else %}Failed{% endif %}</span></td></tr>
+{% empty %}<tr><td colspan="8"><div class="empty-state">No runs yet.</div></td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static ewp %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="greeting">{{ greeting }}<small>{{ scope_label }} · {{ user.get_role_display }}{% if last_period %} · latest closed week {{ last_period.label }} ({{ last_period.date_range }}){% endif %}</small></h1>
+<div class="dash">
+  <div class="dash-left">
+    <section class="stat-grid" aria-label="Key figures">
+      {% for c in cards %}
+      <a class="stat" href="{{ c.href }}">{% icon c.icon 40 %}{% if forloop.first %}<span class="kebab" aria-hidden="true">{% icon "dots" 18 %}</span>{% endif %}
+        <div class="stat-value">{{ c.value }}</div><div class="stat-label">{{ c.label }}</div></a>
+      {% endfor %}
+    </section>
+
+    <section class="card" aria-labelledby="trend-h">
+      <div class="card-head">
+        <div><h2 id="trend-h">Weekly case trend</h2><p>Approved reports{% if selected_disease %} · {{ selected_disease.name }}{% else %} · all diseases{% endif %} · {{ scope_label }}</p></div>
+        <div class="card-tools">
+          <form method="get" class="pill-select">{% icon "virus" 18 %}
+            <select name="disease" data-autosubmit aria-label="Disease">
+              <option value="">All diseases</option>
+              {% for d in diseases %}<option value="{{ d.code }}" {% if selected_disease.code == d.code %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+            </select>{% icon "chevron-down" 16 css="caret" %}</form>
+          <a class="mini-round" href="{% url 'analytics:trends' %}" aria-label="Open analytics">{% icon "arrow-up-right" 20 %}</a>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric"><small>Total cases · {{ last_period.short_label }}</small>
+          <span class="big">{{ cases_last|intcomma_plain }}<span class="dim">cases</span>{% if cases_change != None %}<span class="badge-delta {% if cases_change > 0 %}bad{% elif cases_change < 0 %}good{% else %}flat{% endif %}">{{ cases_change|signed }}%</span>{% endif %}</span></div>
+        <div class="metric"><small>Confirmed</small>
+          <span class="big">{{ confirmed_last|intcomma_plain }}<span class="dim">confirmed</span>{% if confirmed_change != None %}<span class="badge-delta {% if confirmed_change > 0 %}bad{% elif confirmed_change < 0 %}good{% else %}flat{% endif %}">{{ confirmed_change|signed }}%</span>{% endif %}</span></div>
+        {% if baseline_avg != None %}<div class="metric"><small>4-week average</small><span class="big">{{ baseline_avg|intcomma_plain }}<span class="dim">/ week</span></span></div>{% endif %}
+      </div>
+      <div class="chart-box" data-ewp-chart="stackedBars" data-config="trend-data"></div>
+      {{ chart|json_script:"trend-data" }}
+    </section>
+
+    <section aria-labelledby="recent-h">
+      <h2 class="list-title" id="recent-h">{% if can_alerts %}Recent alerts{% else %}Recent reports{% endif %}</h2>
+      <div class="rows-card">
+      {% if can_alerts %}
+        {% for a in recent_alerts %}
+        <a class="row-line" href="{% url 'early_warning:alert_detail' a.pk %}">
+          <span class="chip-ico" style="background:var(--sev-{{ a.severity|lower }})">{% icon "bell" 20 %}</span>
+          <span class="who">{{ a.district.name }}</span><span class="what">{{ a.disease.name }} · {{ a.observed_cases }} cases{% if a.percentage_change != None %} ({{ a.percentage_change|floatformat:0 }}%){% endif %}</span>
+          <span class="c4"><span class="badge {{ a.severity|sev_class }}">{{ a.get_severity_display }}</span></span>
+          <span><span class="badge {{ a.status|status_class }}">{{ a.get_status_display }}</span></span>
+          <span class="when">{{ a.generated_at|date:"d M" }}</span></a>
+        {% empty %}<div class="empty-state">{% icon "check-circle" 36 %}<p>No alerts in your area yet.</p></div>{% endfor %}
+      {% else %}
+        {% for r in recent_reports %}
+        <a class="row-line" href="{% url 'surveillance:report_detail' r.pk %}">
+          <span class="chip-ico" style="background:var(--accent)">{% icon "clipboard" 20 %}</span>
+          <span class="who">{{ r.disease.name }}</span><span class="what">{{ r.period.label }} · {{ r.case_count }} cases</span>
+          <span class="c4">{{ r.facility.name|truncatechars:18 }}</span><span><span class="badge {{ r.status|status_class }}">{{ r.get_status_display }}</span></span>
+          <span class="when">{{ r.updated_at|date:"d M" }}</span></a>
+        {% empty %}<div class="empty-state">{% icon "clipboard" 36 %}<p>No reports yet.</p></div>{% endfor %}
+      {% endif %}
+      </div>
+    </section>
+  </div>
+
+  <aside class="dash-right">
+    <section class="card status-card">
+      <div class="card-head" style="margin-bottom:0"><div><h3>Reporting status</h3><p style="color:var(--ink-2);margin-top:14px">{% if open_period %}{{ open_period.label }} · in progress{% else %}No open period{% endif %}</p></div>
+        <a class="mini-round" href="{{ review_url }}" aria-label="Open reports">{% icon "arrow-up-right" 20 %}</a></div>
+      <div class="progress" role="progressbar" aria-valuenow="{{ status_pct }}" aria-valuemin="0" aria-valuemax="100"><span style="width:{{ status_pct }}%"></span></div>
+      <h4>{{ status_reporting }} of {{ status_expected }} facilities</h4>
+      <p class="muted">{{ closes_text }} · {{ status_pct }}% have filed this week</p>
+      <a class="btn-white" href="{{ review_url }}">{% if pending_reviews and user.is_district_officer or pending_reviews and user.is_super_admin %}Review {{ pending_reviews }} pending{% else %}View status{% endif %}</a>
+    </section>
+    <section class="card gauge-card">
+      <div class="card-head"><div><h3>Reporting completeness</h3><p>Facilities that reported last week</p></div><a class="mini-round" href="{% url 'analytics:completeness' %}" aria-label="Completeness details">{% icon "arrow-up-right" 20 %}</a></div>
+      <div data-ewp-chart="gauge" data-config="gauge-data" style="margin:6px 0 0"></div>
+      {{ gauge|json_script:"gauge-data" }}
+      <p class="gauge-note">{{ completeness.reporting }} of {{ completeness.expected }} facilities filed a report for {{ last_period.label }}. Zero is reported as zero – missing is never assumed.</p>
+      <div class="gauge-foot"><div><small>Reports filed</small><b>{{ reports_last|intcomma_plain }}</b></div><div><small>Deaths reported</small><b>{{ deaths_last|intcomma_plain }}</b></div></div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

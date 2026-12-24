@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load ewp %}{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>My profile</h1><p>Your account details and access scope.</p></div><div class="actions"><a class="btn ghost" href="{% url 'accounts:password_change' %}">{% icon "key" 18 %}Change password</a></div></div>
+<div class="grid-main">
+<form method="post" class="card" novalidate>{% csrf_token %}<div class="card-head"><h2>Contact details</h2></div>{% include "includes/form_fields.html" %}<div class="form-actions"><button class="btn" type="submit">Save changes</button></div></form>
+<div class="card"><div class="card-head"><h2>Access</h2></div>
+  <dl class="kv"><dt>Username</dt><dd>{{ user.username }}</dd><dt>Role</dt><dd>{{ user.get_role_display }}</dd><dt>Scope</dt><dd>{{ user.scope_label }}</dd>
+  {% if user.district %}<dt>District</dt><dd>{{ user.district.name }}, {{ user.district.get_province_display }}</dd>{% endif %}
+  <dt>Last sign-in</dt><dd>{{ user.last_login|date:"d M Y, H:i" }}</dd></dl></div>
+</div>
+{% endblock %}

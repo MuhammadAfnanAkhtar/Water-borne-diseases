@@ -1,0 +1,7 @@
+{% load ewp %}
+<nav class="subnav" aria-label="Analytics">
+  <a href="{% url 'analytics:trends' %}" class="{% if active == 'trends' %}is-active{% endif %}">{% icon "trending-up" 16 %}Trends</a>
+  <a href="{% url 'analytics:comparison' %}" class="{% if active == 'comparison' %}is-active{% endif %}">{% icon "pie" 16 %}District comparison</a>
+  <a href="{% url 'analytics:map' %}" class="{% if active == 'map' %}is-active{% endif %}">{% icon "map" 16 %}Map</a>
+  <a href="{% url 'analytics:completeness' %}" class="{% if active == 'completeness' %}is-active{% endif %}">{% icon "check-circle" 16 %}Completeness</a>
+</nav>

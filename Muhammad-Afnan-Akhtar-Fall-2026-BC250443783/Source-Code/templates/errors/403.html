@@ -1,0 +1,2 @@
+{% extends "auth_base.html" %}{% load ewp %}{% block title %}Access denied{% endblock %}
+{% block auth %}<h1>Access denied</h1><p>Your role does not have permission to open this page. If you think this is a mistake, contact a platform administrator.</p><div class="btn-row"><a class="btn" href="{% url 'dashboard' %}">Back to dashboard</a></div>{% endblock %}

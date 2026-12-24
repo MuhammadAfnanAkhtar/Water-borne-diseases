@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Trends{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Disease trends</h1><p>{{ disease.name }} · {{ period_text }} · approved reports only</p></div></div>
+{% include "analytics/_subnav.html" %}
+<form method="get" class="filters">
+  <select class="ctl sel" name="disease" data-autosubmit aria-label="Disease">{% for d in diseases %}<option value="{{ d.code }}" {% if disease.pk == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="weeks" data-autosubmit aria-label="Range"><option value="8" {% if weeks == 8 %}selected{% endif %}>Last 8 weeks</option><option value="13" {% if weeks == 13 %}selected{% endif %}>Last 13 weeks</option><option value="26" {% if weeks == 26 %}selected{% endif %}>Last 26 weeks</option><option value="52" {% if weeks == 52 %}selected{% endif %}>Last 52 weeks</option></select>
+  <select class="ctl sel" name="group" data-autosubmit aria-label="Grouping"><option value="weekly" {% if group == "weekly" %}selected{% endif %}>Weekly</option><option value="monthly" {% if group == "monthly" %}selected{% endif %}>Monthly</option></select>
+  <select class="ctl sel" name="province" data-autosubmit aria-label="Province"><option value="">All provinces</option>{% for v, l in provinces %}<option value="{{ v }}" {% if province == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="district" data-autosubmit aria-label="District"><option value="">All districts</option>{% for d in districts %}<option value="{{ d.pk }}" {% if district_id == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+</form>
+<div class="metrics-row">
+  <div class="card stat"><small>Total cases</small><b>{{ summary.total|intcomma_plain }}</b></div>
+  <div class="card stat"><small>Latest {{ group }} count</small><b>{{ summary.latest|intcomma_plain }}</b>{% if summary.change != None %}<span class="badge-delta {% if summary.change > 0 %}bad{% else %}good{% endif %}">{{ summary.change|signed }}%</span>{% endif %}</div>
+  <div class="card stat"><small>Peak</small><b>{{ summary.peak|intcomma_plain }}</b><span class="muted">{{ summary.peak_label }}</span></div>
+  <div class="card stat"><small>Deaths reported</small><b>{{ summary.deaths|intcomma_plain }}</b></div>
+</div>
+<div class="card"><div class="card-head"><h2>{{ disease.name }} cases over time</h2></div>
+  <div class="chart-box" data-ewp-chart="lines" data-config="trend-chart"></div>{{ chart|json_script:"trend-chart" }}</div>
+<div class="card" style="margin-top:22px"><div class="card-head"><h2>District heatmap</h2><p>Darker cells mean more cases that week.</p></div>
+  <div class="chart-box" data-ewp-chart="heatmap" data-config="trend-heat"></div>{{ heat|json_script:"trend-heat" }}</div>
+{% endblock %}

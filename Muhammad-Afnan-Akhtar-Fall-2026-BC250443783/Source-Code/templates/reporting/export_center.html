@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Export center{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Reports and exports</h1><p>Download data you are authorised to see. Filters apply to the report exports. Every export is recorded in the audit log.</p></div></div>
+<form method="get" class="card" id="export-form">
+  <div class="card-head"><h2>Filters</h2></div>
+  <div class="form-grid">
+    <div class="field"><label>Disease</label><select class="ctl sel" name="disease"><option value="">All</option>{% for d in opts.diseases %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Period</label><select class="ctl sel" name="period"><option value="">All</option>{% for p in opts.periods %}<option value="{{ p.pk }}">{{ p.label }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Province</label><select class="ctl sel" name="province"><option value="">All</option>{% for v, l in opts.provinces %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label>District</label><select class="ctl sel" name="district"><option value="">All</option>{% for d in opts.districts %}<option value="{{ d.pk }}">{{ d.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label>Status</label><select class="ctl sel" name="status"><option value="">All</option>{% for v, l in opts.statuses %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label>From</label><input class="ctl" type="date" name="from"></div>
+    <div class="field"><label>To</label><input class="ctl" type="date" name="to"></div>
+  </div>
+  <div class="btn-row" style="margin-top:18px">
+    <button class="btn" type="submit" formaction="{% url 'reporting:export_reports' 'csv' %}">{% icon "download" 18 %}Reports CSV</button>
+    <button class="btn" type="submit" formaction="{% url 'reporting:export_reports' 'xlsx' %}">{% icon "download" 18 %}Reports Excel</button>
+    <button class="btn" type="submit" formaction="{% url 'reporting:export_reports' 'pdf' %}">{% icon "download" 18 %}Reports PDF</button>
+    {% if can_alerts %}<button class="btn ghost" type="submit" formaction="{% url 'reporting:export_alerts' 'csv' %}">Alerts CSV</button><button class="btn ghost" type="submit" formaction="{% url 'reporting:export_alerts' 'xlsx' %}">Alerts Excel</button><button class="btn ghost" type="submit" formaction="{% url 'reporting:export_alerts' 'pdf' %}">Alerts PDF</button>{% endif %}
+    {% if can_alerts %}<a class="btn ghost" href="{% url 'reporting:export_summary' %}">Situation summary PDF</a>{% endif %}
+  </div>
+</form>
+{% endblock %}
