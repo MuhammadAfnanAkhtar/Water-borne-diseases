@@ -27,6 +27,7 @@
     <div class="top-actions">
       <div class="dropdown"><button type="button" class="round-btn" data-dropdown aria-label="Help" aria-expanded="false">{% icon "help" 22 %}</button>
         <div class="menu" hidden><div class="menu-head"><b>How alerts work</b><span>Rule-based signals from approved weekly reports. Always reviewed by a person – never an automatic outbreak declaration.</span></div>
+        <a href="{% url 'core:help' %}">{% icon "book" 18 %}User guide</a>
         <a href="{% url 'surveillance:report_list' %}">{% icon "clipboard" 18 %}Weekly reporting</a>
         {% if user.is_super_admin or user.is_central or user.is_district_officer %}<a href="{% url 'early_warning:alert_list' %}">{% icon "bell" 18 %}Alert workflow</a>{% endif %}</div></div>
       <a class="round-btn" href="{% if user.is_super_admin %}{% url 'surveillance:period_list' %}{% else %}{% url 'surveillance:report_list' %}{% endif %}" title="Epi week {{ epi_week }}, {{ epi_year }}" aria-label="Epi week {{ epi_week }}">{% icon "calendar" 22 %}</a>

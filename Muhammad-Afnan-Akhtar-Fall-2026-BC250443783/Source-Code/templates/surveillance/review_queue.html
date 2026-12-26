@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'surveillance:report_list' %}">Reports</a> {% icon "chevron-right" 12 %} <span>Review queue</span></div>
+  <h1>Review queue</h1><p>{{ total }} submitted report{{ total|pluralize }} waiting for review. Tick the ordinary ones and approve them together; open anything flagged to check it first.</p></div></div>
+<form method="get" class="filters">
+  <select class="ctl sel" name="disease" data-autosubmit aria-label="Disease"><option value="">All diseases</option>{% for d in diseases %}<option value="{{ d.pk }}" {% if g.disease == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="period" data-autosubmit aria-label="Period"><option value="">All periods</option>{% for p in periods %}<option value="{{ p.pk }}" {% if g.period == p.pk|stringformat:"s" %}selected{% endif %}>{{ p.label }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="facility" data-autosubmit aria-label="Facility"><option value="">All facilities</option>{% for f in facilities %}<option value="{{ f.pk }}" {% if g.facility == f.pk|stringformat:"s" %}selected{% endif %}>{{ f.name }}</option>{% endfor %}</select>
+  <a class="btn ghost sm" href="{% url 'surveillance:review_queue' %}">Clear</a>
+</form>
+<form method="post" action="{% url 'surveillance:review_bulk' %}" id="bulk-review">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <div class="card flat"><div class="table-wrap"><table class="tbl review-tbl">
+    <thead><tr><th style="width:36px"><input type="checkbox" data-check-all aria-label="Select all"></th><th>Facility</th><th>Disease</th><th>Week</th><th class="num">Cases</th><th class="num">Usual</th><th class="num">Deaths</th><th></th></tr></thead><tbody>
+    {% for row in rows %}{% with r=row.report %}<tr class="{% if row.unusual %}is-flagged{% endif %}">
+      <td data-label=""><input type="checkbox" name="ids" value="{{ r.pk }}" data-check aria-label="Select report {{ r.pk }}"></td>
+      <td data-label="Facility" class="strong"><span>{{ r.facility.name }}<div class="muted" style="font-weight:400;font-size:12.5px">{{ r.facility.district.name }}</div></span></td>
+      <td data-label="Disease"><a class="row-link" href="{% url 'surveillance:report_detail' r.pk %}">{{ r.disease.name }}</a></td>
+      <td data-label="Week">{{ r.period.label }}</td>
+      <td data-label="Cases" class="num strong"><span>{{ r.case_count }}{% if row.unusual %} <span class="badge bad" title="At least double the usual count">Unusual</span>{% endif %}</span></td>
+      <td data-label="Usual" class="num">{{ row.usual|default_if_none:"–" }}</td>
+      <td data-label="Deaths" class="num">{{ r.deaths_count|default_if_none:"–" }}</td>
+      <td class="actions"><a class="btn ghost sm" href="{% url 'surveillance:report_detail' r.pk %}">Review</a></td></tr>{% endwith %}
+    {% empty %}<tr><td colspan="8"><div class="empty-state">{% icon "check" 36 %}<p>Nothing is waiting. All submitted reports have been reviewed.</p></div></td></tr>{% endfor %}
+    </tbody></table></div>{% include "includes/pagination.html" %}</div>
+  {% if rows %}<div class="form-actions sticky-actions"><span class="muted" id="sel-count">0 selected</span><button class="btn" type="submit" id="approve-btn" disabled>{% icon "check" 18 %}Approve selected</button></div>{% endif %}
+</form>
+<script>
+(function () {
+  var f = document.getElementById('bulk-review'); if (!f) return;
+  var boxes = function () { return [].slice.call(f.querySelectorAll('[data-check]')); };
+  var upd = function () { var n = boxes().filter(function (b) { return b.checked; }).length;
+    var c = document.getElementById('sel-count'), b = document.getElementById('approve-btn');
+    if (c) c.textContent = n + ' selected'; if (b) b.disabled = !n; };
+  f.addEventListener('change', function (e) {
+    if (e.target.hasAttribute('data-check-all')) boxes().forEach(function (b) { b.checked = e.target.checked; });
+    upd(); });
+  upd();
+})();
+</script>
+{% endblock %}

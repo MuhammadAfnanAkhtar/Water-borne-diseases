@@ -6,6 +6,7 @@ from django.core.mail import send_mail
 from django.urls import reverse
 
 from apps.accounts.models import User
+from apps.core import settings_store
 from apps.notifications.models import Notification
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,7 @@ def notify(recipients, title, message="", *, kind=Notification.Kind.SYSTEM, aler
         ))
     if rows:
         Notification.objects.bulk_create(rows)
-    if email and settings.EMAIL_NOTIFICATIONS:
+    if email and settings_store.get_bool("email_notifications"):
         for row in rows:
             if row.recipient.email:
                 try:

@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Alert board{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Alert board</h1><p>{{ total_open }} open alert{{ total_open|pluralize }} by stage. Most severe first. Open a card to act on it.</p></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'early_warning:alert_list' %}">{% icon "list" 18 %}List view</a></div></div>
+<form method="get" class="filters">
+  <select class="ctl sel" name="severity" data-autosubmit aria-label="Severity"><option value="">Any severity</option>{% for v, l in severities %}<option value="{{ v }}" {% if g.severity == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select class="ctl sel" name="province" data-autosubmit aria-label="Province"><option value="">All provinces</option>{% for v, l in provinces %}<option value="{{ v }}" {% if g.province == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="check-inline"><input type="checkbox" name="mine" value="1" data-autosubmit {% if g.mine == "1" %}checked{% endif %}> Assigned to me</label>
+  <a class="btn ghost sm" href="{% url 'early_warning:alert_board' %}">Clear</a>
+</form>
+<div class="board" role="list">
+  {% for col in columns %}<section class="board-col" role="listitem" aria-label="{{ col.label }}">
+    <header><b>{{ col.label }}</b><span class="count">{{ col.count }}</span></header>
+    <div class="board-cards">
+      {% for a in col.items %}<a class="board-card sev-edge-{{ a.severity|lower }}" href="{% url 'early_warning:alert_detail' a.pk %}">
+        <div class="bc-top"><b>{{ a.disease.name }}</b><span class="badge {{ a.severity|sev_class }}">{{ a.get_severity_display }}</span></div>
+        <div class="bc-mid">{{ a.district.name }}</div>
+        <div class="bc-nums"><span><small>Observed</small><b>{{ a.observed_cases }}</b></span>{% if a.percentage_change != None %}<span><small>Change</small><b>{{ a.percentage_change|floatformat:0 }}%</b></span>{% endif %}</div>
+        <div class="bc-foot"><span class="muted">{{ a.generated_at|date:"d M" }}</span><span class="muted">{% if a.assigned_to %}{{ a.assigned_to.get_full_name|default:a.assigned_to.username }}{% else %}Unassigned{% endif %}</span></div>
+      </a>{% empty %}<div class="board-empty">Nothing here</div>{% endfor %}
+      {% if col.more %}<a class="btn ghost sm" href="{% url 'early_warning:alert_list' %}?status={{ col.value }}">See all {{ col.count }}</a>{% endif %}
+    </div></section>{% endfor %}
+</div>
+{% endblock %}

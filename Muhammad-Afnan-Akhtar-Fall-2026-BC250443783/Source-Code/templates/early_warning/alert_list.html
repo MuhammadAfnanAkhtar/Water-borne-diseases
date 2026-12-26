@@ -3,6 +3,7 @@
 {% block content %}
 <div class="page-head"><div><h1>Early-warning alerts</h1><p>Signals generated from approved reports. Each one needs human review – an alert is not a confirmed outbreak.</p></div>
   <div class="actions">
+    <a class="btn ghost" href="{% url 'early_warning:alert_board' %}">{% icon "columns" 18 %}Board view</a>
     <div class="dropdown"><button type="button" class="btn ghost" data-dropdown aria-expanded="false">{% icon "download" 18 %}Export {% icon "chevron-down" 14 %}</button>
       <div class="menu" hidden><a href="{% url 'reporting:export_alerts' 'csv' %}{% qs_replace page='' %}">CSV</a><a href="{% url 'reporting:export_alerts' 'xlsx' %}{% qs_replace page='' %}">Excel (.xlsx)</a><a href="{% url 'reporting:export_alerts' 'pdf' %}{% qs_replace page='' %}">PDF</a></div></div>
     {% if can_evaluate %}<form method="post" action="{% url 'early_warning:evaluate' %}">{% csrf_token %}<input type="hidden" name="last" value="4"><button class="btn" type="submit">{% icon "refresh" 18 %}Run evaluation</button></form>{% endif %}

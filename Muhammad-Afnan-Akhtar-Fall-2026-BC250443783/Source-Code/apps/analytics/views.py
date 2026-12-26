@@ -106,7 +106,8 @@ def map_view(request):
     ctx = _common(request) | {
         "disease": disease, "weeks": weeks, "ranked": ranked, "active": "map",
         "map": {"districts": districts, "height": 560, "legend": True,
-                "valueLabel": "cases", "title": "Pakistan – cases and open alerts by district"},
+                "valueLabel": disease.name if disease else "All diseases",
+                "title": f"Pakistan – {disease.name if disease else 'all diseases'}: cases and open alerts by district"},
         "period_text": (f"{periods[0].start_date:%d %b} – {periods[-1].end_date:%d %b %Y}" if periods else "No closed periods"),
     }
     return render(request, "analytics/map.html", ctx)

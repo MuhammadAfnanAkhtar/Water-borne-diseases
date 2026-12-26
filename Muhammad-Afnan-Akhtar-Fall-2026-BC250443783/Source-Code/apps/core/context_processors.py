@@ -4,6 +4,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from . import permissions as perm
+from . import settings_store
 
 
 def _nav_for(user):
@@ -28,6 +29,7 @@ def _admin_menu(user):
         ("Alert rules", reverse("early_warning:rule_list"), "sliders"),
         ("Reporting periods", reverse("surveillance:period_list"), "calendar"),
         ("Audit logs", reverse("audit:log_list"), "shield"),
+        ("System settings", reverse("core:system_settings"), "sliders"),
         ("System status", reverse("core:system_status"), "activity"),
     ]
 
@@ -45,7 +47,7 @@ def _active_nav(ns, name):
         return "admin"
     if ns == "accounts" and name.startswith("user"):
         return "admin"
-    if ns == "core" and name == "system_status":
+    if ns == "core" and name in ("system_status", "system_settings"):
         return "admin"
     return "dashboard" if (name == "dashboard") else ""
 
@@ -55,9 +57,9 @@ def shell(request):
     today = timezone.localdate()
     iso = today.isocalendar()
     ctx = {
-        "PLATFORM_NAME": settings.PLATFORM_NAME,
-        "PLATFORM_TAGLINE": settings.PLATFORM_TAGLINE,
-        "DEMO_MODE": settings.DEMO_MODE,
+        "PLATFORM_NAME": settings_store.get("platform_name"),
+        "PLATFORM_TAGLINE": settings_store.get("platform_tagline"),
+        "DEMO_MODE": settings.DEMO_MODE and settings_store.get_bool("show_demo_banner"),
         "today": today,
         "epi_week": iso[1],
         "epi_year": iso[0],

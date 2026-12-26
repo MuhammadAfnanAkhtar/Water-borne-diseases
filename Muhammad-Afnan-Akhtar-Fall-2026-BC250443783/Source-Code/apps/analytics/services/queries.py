@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from django.db.models import Count, Q, Sum
 from django.db.models.functions import Coalesce
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.core import permissions as perm
@@ -140,7 +141,7 @@ def dashboard_context(user, disease_code=None, weeks=12):
     c_pct, c_rep, c_exp = completeness_pct(user, last)
     p_pct, _, _ = completeness_pct(user, prev)
     ctx["completeness"] = {
-        "value": c_pct or 0, "delta": (f"{c_pct - p_pct:+.1f}%" if c_pct is not None and p_pct is not None else ""),
+        "value": c_pct or 0, "delta": (f"{c_pct - p_pct:+.1f} pts" if c_pct is not None and p_pct is not None else ""),
         "reporting": c_rep, "expected": c_exp,
     }
     ctx["reports_last"] = perm.scoped_reports(user).filter(period=last).exclude(status="DRAFT").count() if last else 0
@@ -311,7 +312,7 @@ def map_data(user, disease=None, *, weeks=1):
         out.append({
             "id": d.pk, "name": d.name, "province": d.province, "lat": d.latitude, "lon": d.longitude,
             "value": v if v is not None else 0, "severity": sev.get(d.pk, "none"),
-            "subtitle": (f"{PROVINCE_NAMES.get(d.province, '')} · " + (f"{v} cases" if v is not None else "no approved report")),
-            "population": d.population,
+            "subtitle": ("" if v is not None else "no approved report"),
+            "population": d.population, "href": reverse("locations:district_detail", args=[d.pk]),
         })
     return out, periods

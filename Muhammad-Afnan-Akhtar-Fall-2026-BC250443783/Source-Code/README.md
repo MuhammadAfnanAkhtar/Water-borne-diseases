@@ -15,7 +15,7 @@ influenza-like illness) were mapped to the Pakistan disease catalogue used here.
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 cp .env.example .env                                   # Windows: copy .env.example .env
-python manage.py makemigrations accounts locations diseases surveillance early_warning notifications audit
+python manage.py makemigrations core accounts locations diseases surveillance early_warning notifications audit
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py runserver

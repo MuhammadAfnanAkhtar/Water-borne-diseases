@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}Weekly entry{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'surveillance:report_list' %}">Reports</a> {% icon "chevron-right" 12 %} <span>Weekly entry</span></div>
+  <h1>Weekly entry</h1><p>Enter every disease for one facility and one week on a single screen. Leave a row blank if nothing was reported – blank is never treated as zero. Type <b>0</b> when there were no cases.</p></div></div>
+
+{% if not periods %}
+<div class="card"><div class="empty-state">{% icon "calendar" 36 %}<p>No open reporting period. Ask an administrator to open one.</p></div></div>
+{% else %}
+<form method="get" class="filters" id="entry-scope">
+  {% if not is_reporter %}<select class="ctl sel" name="facility" data-autosubmit aria-label="Facility"><option value="">Choose a facility…</option>{% for f in facilities %}<option value="{{ f.pk }}" {% if facility and facility.pk == f.pk %}selected{% endif %}>{{ f.name }} · {{ f.district.name }}</option>{% endfor %}</select>{% endif %}
+  <select class="ctl sel" name="period" data-autosubmit aria-label="Reporting week">{% for p in periods %}<option value="{{ p.pk }}" {% if period and period.pk == p.pk %}selected{% endif %}>{{ p.label }} · {{ p.date_range }}</option>{% endfor %}</select>
+  <noscript><button class="btn ghost sm" type="submit">Apply</button></noscript>
+</form>
+
+{% if not facility %}
+<div class="card"><div class="empty-state">{% icon "building" 36 %}<p>Choose a facility to start entering counts.</p></div></div>
+{% else %}
+<form method="post" novalidate>{% csrf_token %}
+  <input type="hidden" name="facility" value="{{ facility.pk }}"><input type="hidden" name="period" value="{{ period.pk }}">
+  <div class="card flat entry-card">
+    <div class="entry-head"><div><b>{{ facility.name }}</b><span class="muted"> · {{ facility.district.name }}</span></div><div class="muted">{{ period.label }} · {{ period.date_range }}</div></div>
+    <div class="entry-grid" role="table" aria-label="Weekly counts">
+      <div class="entry-row entry-cols" role="row"><div role="columnheader">Disease</div>{% for key, attr, label in fields %}<div role="columnheader" class="c">{{ label }}</div>{% endfor %}<div role="columnheader">Status</div></div>
+      {% for row in rows %}
+      <div class="entry-row {% if row.locked %}is-locked{% endif %} {% if row.error %}has-error{% endif %}" role="row">
+        <div class="entry-name" role="cell"><b>{{ row.disease.name }}</b>{% if row.last != None %}<small class="muted">Last week: {{ row.last }}</small>{% endif %}</div>
+        {% for key, attr, label in fields %}
+        <label class="entry-cell" role="cell"><span class="entry-label">{{ label }}</span>
+          <input class="ctl num-in" type="number" inputmode="numeric" min="0" step="1" name="d{{ row.disease.pk }}-{{ key }}" value="{{ row.vals|get_item:key }}" {% if row.locked %}disabled{% endif %} aria-label="{{ row.disease.name }} – {{ label }}"></label>
+        {% endfor %}
+        <div class="entry-status" role="cell">{% if row.report %}<span class="badge {{ row.report.status|status_class }}">{{ row.report.get_status_display }}</span>{% else %}<span class="badge">Not entered</span>{% endif %}</div>
+        {% if row.error %}<div class="entry-error">{% icon "alert" 14 %} {{ row.error }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="muted" style="margin:12px 4px">Rows already submitted or approved are locked. Returned or rejected rows can be corrected here and are re-submitted with a new version.</p>
+  <div class="form-actions sticky-actions"><button class="btn ghost" type="submit">{% icon "check" 18 %}Save drafts</button><button class="btn" type="submit" name="submit" value="1">{% icon "send" 18 %}Save &amp; submit all</button><a class="btn ghost cancel" href="{% url 'surveillance:report_list' %}">Cancel</a></div>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

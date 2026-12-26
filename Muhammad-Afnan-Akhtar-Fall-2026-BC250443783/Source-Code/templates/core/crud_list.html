@@ -14,7 +14,7 @@
   <thead><tr>{% for h in cfg.row_headers %}<th>{{ h }}</th>{% endfor %}<th></th></tr></thead>
   <tbody>
   {% for row in rows %}<tr>
-    {% for c in row.cells %}<td{% if c.kind == "num" %} class="num"{% endif %}>{% if c.kind == "badge" %}<span class="badge {{ c.css }}">{{ c.text }}</span>{% elif c.kind == "sev" %}<span class="badge {{ c.css|sev_class }}">{{ c.text }}</span>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}
+    {% for c in row.cells %}<td{% if c.kind == "num" %} class="num"{% endif %}>{% if c.kind == "badge" %}<span class="badge {{ c.css }}">{{ c.text }}</span>{% elif c.kind == "sev" %}<span class="badge {{ c.css|sev_class }}">{{ c.text }}</span>{% elif c.href %}<a class="row-link" href="{{ c.href }}">{{ c.text }}</a>{% else %}{{ c.text }}{% endif %}</td>{% endfor %}
     <td class="actions"><a class="btn ghost sm" href="{% url edit_url row.obj.pk %}">{% icon "edit" 15 %}Edit</a>
       <form method="post" action="{% url toggle_url row.obj.pk %}" style="display:inline">{% csrf_token %}<button class="btn ghost sm" type="submit">{% if row.active %}Deactivate{% else %}Activate{% endif %}</button></form></td>
   </tr>{% empty %}<tr><td colspan="{{ cfg.row_headers|length|add:1 }}"><div class="empty-state">{% icon "inbox" 36 %}<p>Nothing matches these filters.</p></div></td></tr>{% endfor %}

@@ -149,3 +149,175 @@ class PageSmokeTests(Base):
                 r = self.client.get(reverse("reporting:export_reports", args=[fmt]))
                 self.assertEqual(r.status_code, 200)
                 self.assertIn(ctype, r["Content-Type"])
+
+
+class WeeklyEntryTests(Base):
+    """One-screen entry: blank rows are skipped, zero is saved, bad rows block the whole save."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        s = cls.periods[-1].end_date + datetime.timedelta(days=1)
+        cls.open_period = ReportingPeriod.objects.create(
+            period_type="WEEKLY", start_date=s, end_date=s + datetime.timedelta(days=6), is_closed=False)
+        cls.measles = Disease.objects.create(code="MEASLES", name="Measles")
+
+    def _post(self, **extra):
+        data = {"facility": self.f1.pk, "period": self.open_period.pk}
+        data.update(extra)
+        return self.client.post(reverse("surveillance:report_bulk"), data)
+
+    def test_blank_skipped_and_zero_saved(self):
+        self.client.login(username="rep1", password=PW)
+        self._post(**{f"d{self.dengue.pk}-total": "12", f"d{self.measles.pk}-total": "0"})
+        qs = DiseaseReport.objects.filter(period=self.open_period, facility=self.f1)
+        self.assertEqual(qs.count(), 2)
+        self.assertEqual(qs.get(disease=self.measles).case_count, 0)
+        self.assertTrue(all(r.status == "DRAFT" for r in qs))
+
+    def test_invalid_row_saves_nothing(self):
+        self.client.login(username="rep1", password=PW)
+        self._post(**{f"d{self.dengue.pk}-total": "10", f"d{self.measles.pk}-total": "5", f"d{self.measles.pk}-confirmed": "9"})
+        self.assertEqual(DiseaseReport.objects.filter(period=self.open_period).count(), 0)
+
+    def test_submit_marks_submitted(self):
+        self.client.login(username="rep1", password=PW)
+        self._post(submit="1", **{f"d{self.dengue.pk}-total": "7"})
+        self.assertEqual(DiseaseReport.objects.get(period=self.open_period).status, "SUBMITTED")
+
+    def test_reporter_cannot_target_other_facility(self):
+        self.client.login(username="rep1", password=PW)
+        self.client.post(reverse("surveillance:report_bulk"),
+                         {"facility": self.f2.pk, "period": self.open_period.pk, f"d{self.dengue.pk}-total": "3"})
+        self.assertFalse(DiseaseReport.objects.filter(facility=self.f2, period=self.open_period).exists())
+
+    def test_officer_cannot_use_entry_screen(self):
+        self.client.login(username="do1", password=PW)
+        self.assertNotEqual(self.client.get(reverse("surveillance:report_bulk")).status_code, 200)
+
+
+class ReviewQueueTests(Base):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        p = cls.periods[-1]
+        cls.mine = DiseaseReport.objects.create(facility=cls.f1, disease=cls.dengue, period=cls.periods[0],
+                                                case_count=5, status="SUBMITTED", created_by=cls.rep1)
+        cls.theirs = DiseaseReport.objects.create(facility=cls.f2, disease=cls.dengue, period=p,
+                                                  case_count=4, status="SUBMITTED", created_by=cls.rep1)
+
+    def test_officer_sees_only_own_district(self):
+        self.client.login(username="do1", password=PW)
+        resp = self.client.get(reverse("surveillance:review_queue"))
+        self.assertEqual(resp.status_code, 200)
+        ids = [r["report"].pk for r in resp.context["rows"]]
+        self.assertEqual(ids, [self.mine.pk])
+
+    def test_bulk_approve_respects_scope(self):
+        self.client.login(username="do1", password=PW)
+        self.client.post(reverse("surveillance:review_bulk"), {"ids": [self.mine.pk, self.theirs.pk]})
+        self.mine.refresh_from_db(); self.theirs.refresh_from_db()
+        self.assertEqual(self.mine.status, "APPROVED")
+        self.assertEqual(self.theirs.status, "SUBMITTED")
+
+    def test_reporter_refused(self):
+        self.client.login(username="rep1", password=PW)
+        self.assertNotEqual(self.client.get(reverse("surveillance:review_queue")).status_code, 200)
+
+
+class DistrictAndHelpTests(Base):
+    def test_district_page_scoped(self):
+        self.client.login(username="do1", password=PW)
+        self.assertEqual(self.client.get(reverse("locations:district_detail", args=[self.d1.pk])).status_code, 200)
+        self.assertEqual(self.client.get(reverse("locations:district_detail", args=[self.d2.pk])).status_code, 404)
+
+    def test_admin_can_open_any_district(self):
+        self.client.login(username="admin1", password=PW)
+        self.assertEqual(self.client.get(reverse("locations:district_detail", args=[self.d2.pk])).status_code, 200)
+
+    def test_help_page(self):
+        self.client.login(username="rep1", password=PW)
+        self.assertEqual(self.client.get(reverse("core:help")).status_code, 200)
+
+
+class SearchTests(Base):
+    def test_search_finds_district_facility_and_disease(self):
+        self.client.login(username="admin1", password=PW)
+        resp = self.client.get(reverse("core:search"), {"q": "rawal"})
+        keys = {s["key"] for s in resp.context["sections"]}
+        self.assertIn("districts", keys)
+        self.assertIn("facilities", keys)
+        resp = self.client.get(reverse("core:search"), {"q": "dengue"})
+        self.assertIn("diseases", {s["key"] for s in resp.context["sections"]})
+        self.assertIn("reports", {s["key"] for s in resp.context["sections"]})
+
+    def test_province_name_matches_its_districts(self):
+        self.client.login(username="admin1", password=PW)
+        resp = self.client.get(reverse("core:search"), {"q": "punjab"})
+        titles = [i["title"] for s in resp.context["sections"] if s["key"] == "districts" for i in s["items"]]
+        self.assertEqual(titles, ["Rawalpindi"])
+
+    def test_results_are_scoped_to_the_user(self):
+        self.client.login(username="do1", password=PW)
+        resp = self.client.get(reverse("core:search"), {"q": "karachi"})
+        self.assertEqual(resp.context["total"], 0)
+
+    def test_users_only_visible_to_admin(self):
+        self.client.login(username="do1", password=PW)
+        self.assertNotIn("users", {t["key"] for t in self.client.get(reverse("core:search"), {"q": "rep1"}).context["tabs"]})
+        self.client.login(username="admin1", password=PW)
+        self.assertIn("users", {s["key"] for s in self.client.get(reverse("core:search"), {"q": "rep1"}).context["sections"]})
+
+    def test_short_query_returns_nothing(self):
+        self.client.login(username="admin1", password=PW)
+        self.assertEqual(self.client.get(reverse("core:search"), {"q": "r"}).context["total"], 0)
+
+    def test_type_filter(self):
+        self.client.login(username="admin1", password=PW)
+        resp = self.client.get(reverse("core:search"), {"q": "rawal", "type": "districts"})
+        self.assertEqual([s["key"] for s in resp.context["sections"]], ["districts"])
+
+
+class AlertBoardAndRuleTestTests(Base):
+    def test_board_scoped_by_district(self):
+        engine.run_evaluation(trigger="test")
+        self.client.login(username="do1", password=PW)
+        resp = self.client.get(reverse("early_warning:alert_board"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(sum(c["count"] for c in resp.context["columns"]), 1)
+        self.client.login(username="do2", password=PW)
+        resp = self.client.get(reverse("early_warning:alert_board"))
+        self.assertEqual(sum(c["count"] for c in resp.context["columns"]), 0)
+
+    def test_rule_test_creates_nothing(self):
+        before = Alert.objects.count()
+        self.client.login(username="admin1", password=PW)
+        resp = self.client.get(reverse("early_warning:rule_test", args=[self.rule.pk]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context["hit_count"], 1)
+        self.assertEqual(Alert.objects.count(), before)
+
+    def test_rule_test_is_admin_only(self):
+        self.client.login(username="do1", password=PW)
+        self.assertNotEqual(self.client.get(reverse("early_warning:rule_test", args=[self.rule.pk])).status_code, 200)
+
+
+class SystemSettingsTests(Base):
+    def test_admin_can_change_and_value_takes_effect(self):
+        self.client.login(username="admin1", password=PW)
+        data = {"platform_name": "Sehat Alert", "platform_tagline": "Pakistan", "show_demo_banner": "on",
+                "recheck_on_late_approval": "on"}
+        resp = self.client.post(reverse("core:system_settings"), data)
+        self.assertEqual(resp.status_code, 302)
+        page = self.client.get(reverse("dashboard"))
+        self.assertContains(page, "Sehat Alert")
+
+    def test_non_admin_refused(self):
+        self.client.login(username="do1", password=PW)
+        self.assertNotEqual(self.client.get(reverse("core:system_settings")).status_code, 200)
+
+    def test_blank_name_rejected(self):
+        self.client.login(username="admin1", password=PW)
+        resp = self.client.post(reverse("core:system_settings"), {"platform_name": "", "platform_tagline": "x"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.context["form"].errors)

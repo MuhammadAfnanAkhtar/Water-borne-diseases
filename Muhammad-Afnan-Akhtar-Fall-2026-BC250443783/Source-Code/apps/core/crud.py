@@ -16,8 +16,8 @@ from apps.core.pagination import paginate
 from apps.core.permissions import role_required
 
 
-def cell(text, kind="", css=""):
-    return {"text": text, "kind": kind, "css": css}
+def cell(text, kind="", css="", href=""):
+    return {"text": text, "kind": kind, "css": css, "href": href}
 
 
 @dataclass

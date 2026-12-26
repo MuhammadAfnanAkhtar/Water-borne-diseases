@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}User guide{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>User guide</h1><p>How weekly reporting, review and early-warning alerts work. Today is epi week {{ epi_week }}, {{ epi_year }}.</p></div></div>
+<div class="grid-2">
+  <div class="card"><div class="card-head"><h2>The weekly cycle</h2></div>
+    <ol class="steps">
+      <li><b>Enter</b><span>A facility reporter records aggregate counts for each disease using <a href="{% url 'surveillance:report_bulk' %}">Weekly entry</a>. Blank means not reported; type 0 for no cases.</span></li>
+      <li><b>Submit</b><span>Drafts are submitted for review. Submitted rows are locked until reviewed.</span></li>
+      <li><b>Review</b><span>The district officer approves, rejects or returns each report with a comment. Unusual counts are flagged in the review queue.</span></li>
+      <li><b>Evaluate</b><span>Approved reports are compared with each facility's recent baseline. Rules that fire create an alert.</span></li>
+      <li><b>Respond</b><span>An officer acknowledges, assigns, investigates and closes the alert with a reason.</span></li>
+    </ol></div>
+  <div class="card"><div class="card-head"><h2>Who can do what</h2></div>
+    <dl class="kv"><dt>Facility reporter</dt><dd>Enters and submits reports for their own facility only.</dd>
+      <dt>District officer</dt><dd>Reviews reports and handles alerts in their own district.</dd>
+      <dt>Central analyst</dt><dd>Reads national analytics and alerts. Cannot edit reports.</dd>
+      <dt>Administrator</dt><dd>Manages users, districts, facilities, diseases, rules and periods.</dd></dl></div>
+</div>
+<div class="grid-2" style="margin-top:22px">
+  <div class="card"><div class="card-head"><h2>Active alert rules</h2><p>Alerts are signals for review, not confirmed outbreaks.</p></div>
+    {% for r in rules %}<div class="list-row"><span><b>{{ r.disease.name }}</b><small class="muted">{{ r.get_comparison_method_display }}</small></span><span class="badge {{ r.severity|sev_class }}">{{ r.get_severity_display }}</span></div>
+    {% empty %}<div class="empty-state"><p>No active rules.</p></div>{% endfor %}</div>
+  <div class="card"><div class="card-head"><h2>Glossary</h2></div>
+    <dl class="kv"><dt>Epi week</dt><dd>A Monday to Sunday reporting week, numbered through the year.</dd>
+      <dt>Baseline</dt><dd>The average of the previous four approved weeks.</dd>
+      <dt>Completeness</dt><dd>Share of expected facilities that submitted at least one report.</dd>
+      <dt>Suspected</dt><dd>Cases with symptoms but no laboratory result yet.</dd>
+      <dt>Confirmed</dt><dd>Cases confirmed by a laboratory test.</dd></dl></div>
+</div>
+{% endblock %}

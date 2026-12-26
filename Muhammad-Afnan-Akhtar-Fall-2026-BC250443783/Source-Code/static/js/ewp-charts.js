@@ -282,6 +282,8 @@
     });
   }
 
+  var PROV_NAMES = { PB: 'Punjab', SD: 'Sindh', KP: 'Khyber Pakhtunkhwa', BA: 'Balochistan', IC: 'Islamabad Capital Territory', AJ: 'Azad Jammu & Kashmir', GB: 'Gilgit-Baltistan' };
+
   /* ---------- gauge ---------- */
   function gauge(el, cfg) {
     return mount(el, cfg, function (root, cfg, W) {
@@ -303,16 +305,15 @@
         if (i === lastFilled && on) tipPos = [cx + (R + 6) * sx, cy + (R + 6) * sy];
       }
       h += '<text class="ewp-gauge-val" x="' + cx + '" y="' + (cy + 12) + '" text-anchor="middle">' + esc(fmt(cfg.value)) + '<tspan class="ewp-gauge-unit">' + esc(cfg.unit == null ? '%' : cfg.unit) + '</tspan></text>';
-      if (cfg.delta != null) h += '<text class="ewp-gauge-delta" x="' + cx + '" y="' + (cy + 44) + '" text-anchor="middle">' + esc(cfg.delta) + '</text>';
+      var dtxt = cfg.delta == null ? '' : String(cfg.delta).trim();
+      if (dtxt) {
+        var first = dtxt.charAt(0), dir = (first === '-' || first === '\u2212') ? 'down' : (first === '+' ? 'up' : '');
+        h += '<text class="ewp-gauge-delta" x="' + cx + '" y="' + (cy + 44) + '" text-anchor="middle">' +
+          (dir ? '<tspan class="ewp-delta-' + dir + '">' + (dir === 'up' ? '\u25B2' : '\u25BC') + '</tspan> ' : '') + esc(dtxt.replace(/^[+\-\u2212]/, '')) + '</text>';
+      }
       h += '</svg>';
       root.innerHTML = h;
       root.style.position = 'relative'; root.style.maxWidth = S + 'px'; root.style.margin = '0 auto';
-      if (tipPos) {
-        var pill = document.createElement('div');
-        pill.className = 'ewp-pill'; pill.innerHTML = '<i></i>' + esc(fmt(cfg.value)) + (cfg.unit == null ? '%' : esc(cfg.unit));
-        pill.style.left = Math.max(30, Math.min(S - 30, tipPos[0] - 8)) + 'px'; pill.style.top = (tipPos[1] - 28) + 'px';
-        root.appendChild(pill);
-      }
       if (cfg.label || cfg.caption) {
         var cap = document.createElement('div'); cap.className = 'ewp-gauge-cap';
         cap.innerHTML = (cfg.label ? '<b>' + esc(cfg.label) + '</b>' : '') + (cfg.caption ? '<span>' + esc(cfg.caption) + '</span>' : '');
@@ -439,7 +440,7 @@
       if (cfg.legend !== false) {
         h += '<div class="ewp-maplegend"><b>' + esc(cfg.valueLabel || 'Cases') + '</b>' +
           [['', 'No alert', C.accent300], ['LOW', 'Low', C.sevLow], ['MEDIUM', 'Medium', C.sevMedium], ['HIGH', 'High', C.sevHigh], ['CRITICAL', 'Critical', C.sevCritical]]
-            .map(function (l) { return '<span><i style="background:' + l[2] + '"></i>' + l[1] + '</span>'; }).join('') + '<small>Bubble size = ' + esc((cfg.valueLabel || 'cases').toLowerCase()) + '</small></div>';
+            .map(function (l) { return '<span><i style="background:' + l[2] + '"></i>' + l[1] + '</span>'; }).join('') + '<small>Bubble size = number of cases</small></div>';
       }
       root.innerHTML = h;
       var tip = makeTip(root), byId = {};
@@ -448,7 +449,7 @@
         var d = byId[g.getAttribute('data-id')];
         function show() {
           var b = g.getBoundingClientRect(), rb = root.getBoundingClientRect();
-          tip.show('<div class="ewp-tip-head">' + esc(d.name) + '</div><div class="ewp-tip-sub">' + esc(d.province || '') + (d.subtitle ? ' · ' + esc(d.subtitle) : '') + '</div>' +
+          tip.show('<div class="ewp-tip-head">' + esc(d.name) + '</div><div class="ewp-tip-sub">' + esc(PROV_NAMES[d.province] || d.province || '') + (d.subtitle ? ' · ' + esc(d.subtitle) : '') + '</div>' +
             '<div class="ewp-tip-row"><i style="background:' + (sevCol[d.severity] || C.accent300) + '"></i><b>' + esc(fmt(d.value)) + '</b><span>' + esc(cfg.valueLabel || 'cases') + (d.severity ? ' · ' + esc(d.severity.toLowerCase()) : '') + '</span></div>',
             b.left - rb.left + b.width / 2, b.top - rb.top - 2);
         }

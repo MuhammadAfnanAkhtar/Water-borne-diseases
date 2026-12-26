@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load ewp %}
+{% block title %}{{ district.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="crumbs"><a href="{% url 'locations:district_list' %}">Districts</a> {% icon "chevron-right" 12 %} <span>{{ district.name }}</span></div>
+  <h1>{{ district.name }}</h1><p>{{ district.get_province_display }}{% if last %} · latest closed week {{ last.label }} ({{ last.date_range }}){% endif %} · approved reports only</p></div>
+  <div class="actions"><a class="btn ghost" href="{% url 'analytics:trends' %}?district={{ district.pk }}">{% icon "trending-up" 18 %}Open trends</a></div></div>
+<div class="metrics-row">
+  <div class="card stat"><small>Cases (latest week)</small><b>{{ total_cases|intcomma_plain }}</b></div>
+  <div class="card stat"><small>Deaths reported</small><b>{{ total_deaths|intcomma_plain }}</b></div>
+  <div class="card stat"><small>Facilities</small><b>{{ facility_count }}</b></div>
+  <div class="card stat"><small>Reporting completeness</small><b>{% if completeness != None %}{{ completeness|pct:0 }}{% else %}–{% endif %}</b>{% if can_alerts %}<span class="muted">{{ open_alerts }} open alert{{ open_alerts|pluralize }}</span>{% endif %}</div>
+</div>
+<div class="grid-2">
+  <div class="card"><div class="card-head"><h2>{{ selected.name }} over 12 weeks</h2>
+    <form method="get"><select class="ctl sel" name="disease" data-autosubmit aria-label="Disease">{% for d in diseases %}<option value="{{ d.code }}" {% if selected and selected.pk == d.pk %}selected{% endif %}>{{ d.name }}</option>{% endfor %}</select></form></div>
+    {% if chart %}<div class="chart-box" data-ewp-chart="lines" data-config="dist-chart"></div>{{ chart|json_script:"dist-chart" }}{% else %}<div class="empty-state"><p>No closed weeks yet.</p></div>{% endif %}</div>
+  <div class="card"><div class="card-head"><h2>Open alerts</h2></div>
+    {% if can_alerts %}{% for a in alerts %}<a class="list-row" href="{% url 'early_warning:alert_detail' a.pk %}"><span><b>{{ a.disease.name }}</b><small class="muted">{{ a.generated_at|date:"d M Y" }}</small></span><span class="badge {{ a.severity|sev_class }}">{{ a.get_severity_display }}</span></a>
+    {% empty %}<div class="empty-state" style="padding:20px">{% icon "check" 30 %}<p>No open alerts for this district.</p></div>{% endfor %}
+    {% else %}<div class="empty-state" style="padding:20px"><p>Alerts are visible to district officers and analysts.</p></div>{% endif %}</div>
+</div>
+<div class="grid-2" style="margin-top:22px">
+  <div class="card flat"><div class="card-head" style="padding:18px 20px 0"><h2>Diseases, latest week</h2></div><div class="table-wrap"><table class="tbl compact-tbl">
+    <thead><tr><th>Disease</th><th class="num">Cases</th><th class="num hide-sm">Deaths</th><th class="num">Change</th></tr></thead><tbody>
+    {% for r in table %}<tr><td class="strong"><a class="row-link" href="?disease={{ r.disease.code }}">{{ r.disease.name }}</a></td><td class="num strong">{{ r.cases }}</td><td class="num hide-sm">{{ r.deaths }}</td>
+      <td class="num">{% if r.change != None %}<span class="badge-delta {% if r.change > 0 %}bad{% else %}good{% endif %}">{{ r.change|signed }}%</span>{% else %}–{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+  <div class="card flat"><div class="card-head" style="padding:18px 20px 0"><h2>Facilities</h2></div><div class="table-wrap"><table class="tbl compact-tbl">
+    <thead><tr><th>Facility</th><th>Type</th><th class="num">Reports</th></tr></thead><tbody>
+    {% for f in fac_rows %}<tr><td class="strong">{{ f.facility.name }}</td><td>{{ f.facility.get_facility_type_display }}</td><td class="num">{% if f.reports %}<span class="badge good">{{ f.reports }}</span>{% else %}<span class="badge bad">None</span>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3"><div class="empty-state"><p>No facilities in this district.</p></div></td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+{% endblock %}

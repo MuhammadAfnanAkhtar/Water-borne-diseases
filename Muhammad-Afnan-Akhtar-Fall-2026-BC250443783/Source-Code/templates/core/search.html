@@ -1,13 +1,15 @@
 {% extends "base.html" %}{% load ewp %}{% block title %}Search{% endblock %}
 {% block content %}
-<div class="page-head"><div><h1>Search</h1><p>{% if q %}{{ total }} result{{ total|pluralize }} for “{{ q }}”{% else %}Type at least two characters.{% endif %}</p></div></div>
-<form method="get" class="filters"><div class="search">{% icon "search" 18 %}<input class="ctl" type="search" name="q" value="{{ q }}" autofocus></div><button class="btn sm" type="submit">Search</button></form>
+<div class="page-head"><div><h1>Search</h1><p>{% if q and q|length >= 2 %}{{ total }} result{{ total|pluralize }} for “{{ q }}”{% if only %} in {{ only }}{% endif %}{% else %}Type at least two characters to search districts, facilities, diseases, alerts and reports.{% endif %}</p></div></div>
+<form method="get" class="filters"><div class="search">{% icon "search" 18 %}<input class="ctl" type="search" name="q" value="{{ q }}" placeholder="District, facility, disease, province…" autofocus></div>{% if only %}<input type="hidden" name="type" value="{{ only }}">{% endif %}<button class="btn sm" type="submit">Search</button></form>
+{% if tabs %}<div class="chips search-tabs" role="tablist">
+  <a class="chip {% if not only %}is-on{% endif %}" href="?q={{ q|urlencode }}">All <b>{{ all_total }}</b></a>
+  {% for t in tabs %}{% if t.count %}<a class="chip {% if only == t.key %}is-on{% endif %}" href="?q={{ q|urlencode }}&amp;type={{ t.key }}">{{ t.label }} <b>{{ t.count }}</b></a>{% endif %}{% endfor %}
+</div>{% endif %}
 <div class="grid-2">
-{% if results.districts %}<div class="card"><div class="card-head"><h3>Districts</h3></div><ul class="rank-list">{% for d in results.districts %}<li><a href="{% url 'analytics:map' %}">{% icon "map-pin" 18 %}{{ d.name }}<b>{{ d.get_province_display }}</b></a></li>{% endfor %}</ul></div>{% endif %}
-{% if results.facilities %}<div class="card"><div class="card-head"><h3>Facilities</h3></div><ul class="rank-list">{% for f in results.facilities %}<li><a href="{% url 'surveillance:report_list' %}?facility={{ f.pk }}">{% icon "building" 18 %}{{ f.name }}<b>{{ f.district.name }}</b></a></li>{% endfor %}</ul></div>{% endif %}
-{% if results.alerts %}<div class="card"><div class="card-head"><h3>Alerts</h3></div><ul class="rank-list">{% for a in results.alerts %}<li><a href="{% url 'early_warning:alert_detail' a.pk %}">{% icon "bell" 18 %}{{ a.disease.name }} · {{ a.district.name }}<b><span class="badge {{ a.severity|sev_class }}">{{ a.get_severity_display }}</span></b></a></li>{% endfor %}</ul></div>{% endif %}
-{% if results.reports %}<div class="card"><div class="card-head"><h3>Reports</h3></div><ul class="rank-list">{% for r in results.reports %}<li><a href="{% url 'surveillance:report_detail' r.pk %}">{% icon "clipboard" 18 %}{{ r.disease.name }} · {{ r.facility.name|truncatechars:26 }}<b>{{ r.period.label }}</b></a></li>{% endfor %}</ul></div>{% endif %}
-{% if results.diseases %}<div class="card"><div class="card-head"><h3>Diseases</h3></div><ul class="rank-list">{% for d in results.diseases %}<li><a href="{% url 'analytics:trends' %}?disease={{ d.code }}">{% icon "virus" 18 %}{{ d.name }}<b>{{ d.code }}</b></a></li>{% endfor %}</ul></div>{% endif %}
+{% for sec in sections %}<div class="card"><div class="card-head"><h3>{% icon sec.icon 18 %} {{ sec.label }} <span class="muted">({{ sec.count }})</span></h3></div>
+  <ul class="rank-list">{% for it in sec.items %}<li><a href="{{ it.url }}"><span class="res-main"><b>{{ it.title }}</b><small class="muted">{{ it.sub }}</small></span>{% if it.badge %}<span class="badge {{ it.badge_cls }}">{{ it.badge }}</span>{% endif %}</a></li>{% endfor %}</ul>
+  {% if sec.more %}<a class="btn ghost sm" href="?q={{ q|urlencode }}&amp;type={{ sec.key }}">Show all {{ sec.count }}</a>{% endif %}</div>{% endfor %}
 </div>
-{% if q and not total %}<div class="card"><div class="empty-state">{% icon "search" 36 %}<p>No matches in the records you can access.</p></div></div>{% endif %}
+{% if q and q|length >= 2 and not total %}<div class="card"><div class="empty-state">{% icon "search" 36 %}<p>No matches for “{{ q }}” in the records you can access.</p><p class="muted">Try a district, a facility, a disease name, or a province such as Punjab.</p></div></div>{% endif %}
 {% endblock %}

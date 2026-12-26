@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from apps.accounts.models import User
@@ -17,7 +18,7 @@ from apps.locations.models import District, Province
 from .forms import AlertRuleForm, InvestigationForm, TransitionForm
 from .models import Alert, AlertRule, EvaluationRun, Investigation, Severity
 from .services import workflow
-from .services.engine import run_evaluation
+from .services.engine import dry_run_rule, run_evaluation
 
 VIEW_ROLES = (R.SUPER_ADMIN, R.DISTRICT_OFFICER, R.CENTRAL_ANALYST)
 
@@ -178,6 +179,35 @@ def evaluate(request):
     return redirect("early_warning:alert_list")
 
 
+@role_required(*VIEW_ROLES)
+def alert_board(request):
+    """Kanban-style overview: one column per workflow stage, newest and most severe first."""
+    import datetime
+    from django.utils import timezone
+
+    qs = perm.scoped_alerts(request.user).select_related("district", "disease", "assigned_to")
+    g = request.GET
+    if g.get("severity") in Severity.values:
+        qs = qs.filter(severity=g["severity"])
+    if g.get("mine") == "1":
+        qs = qs.filter(assigned_to=request.user)
+    if g.get("province", "") in Province.values:
+        qs = qs.filter(district__province=g["province"])
+    rank = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+    cutoff = timezone.now() - datetime.timedelta(days=30)
+    stages = [("NEW", "New"), ("ACKNOWLEDGED", "Acknowledged"), ("ASSIGNED", "Assigned"),
+              ("UNDER_INVESTIGATION", "Under investigation"), ("ESCALATED", "Escalated")]
+    columns = []
+    for value, label in stages:
+        items = sorted(qs.filter(status=value), key=lambda a: (rank.get(a.severity, 9), -a.generated_at.timestamp()))
+        columns.append({"value": value, "label": label, "items": items[:25], "count": len(items), "more": len(items) > 25})
+    closed = list(qs.filter(status__in=Alert.CLOSED_STATUSES, updated_at__gte=cutoff).order_by("-updated_at")[:25])
+    columns.append({"value": "CLOSED", "label": "Closed (30 days)", "items": closed, "count": len(closed), "more": False})
+    ctx = {"columns": columns, "g": g, "provinces": Province.choices, "severities": list(reversed(Severity.choices)),
+           "total_open": sum(c["count"] for c in columns[:-1])}
+    return render(request, "early_warning/alert_board.html", ctx)
+
+
 # ---------------------------------------------------------------- rules (admin CRUD)
 def _rule_before_save(request, obj, form, is_new):
     if is_new:
@@ -193,7 +223,7 @@ rule_cfg = CrudConfig(
     subtitle="Transparent, configurable thresholds. Values are demonstration defaults, not official public-health thresholds.",
     row_headers=["Rule", "Disease", "Condition", "Min cases", "Baseline", "Severity", "Status"],
     row_builder=lambda r: [
-        cell(f"{r.name} · v{r.version}", "strong"), cell(r.disease.name), cell(r.threshold_text),
+        cell(f"{r.name} · v{r.version}", "strong", href=reverse("early_warning:rule_test", args=[r.pk])), cell(r.disease.name), cell(r.threshold_text),
         cell(str(r.minimum_current_cases)), cell(f"{r.baseline_period_count} periods"),
         cell(r.get_severity_display(), "sev", r.severity),
         cell("Active" if r.is_active else "Paused", "badge", "on" if r.is_active else "off"),
@@ -206,3 +236,24 @@ rule_cfg = CrudConfig(
     before_save=_rule_before_save,
 )
 rule_list, rule_create, rule_edit, rule_toggle = build_crud(rule_cfg)
+
+
+@role_required(R.SUPER_ADMIN)
+def rule_test(request, pk):
+    """Show what a rule WOULD have flagged in recent closed weeks. Nothing is created or notified."""
+    from apps.surveillance.models import ReportingPeriod
+
+    rule = get_object_or_404(AlertRule.objects.select_related("disease", "district"), pk=pk)
+    weeks = int(request.GET["weeks"]) if request.GET.get("weeks", "").isdigit() and 1 <= int(request.GET["weeks"]) <= 52 else 12
+    periods = list(ReportingPeriod.objects.filter(period_type=rule.period_type, is_closed=True).order_by("-start_date")[:weeks])
+    periods.reverse()
+    hits, stats = dry_run_rule(rule, periods)
+    by_period = []
+    for p in periods:
+        rows = sorted((h for h in hits if h["period"].pk == p.pk), key=lambda h: -h["observed"])
+        by_period.append({"period": p, "rows": rows})
+    existing = Alert.objects.filter(rule=rule).count()
+    ctx = {"rule": rule, "weeks": weeks, "by_period": by_period, "hit_count": len(hits),
+           "district_count": len({h["district"].pk for h in hits}), "checked": stats.checked, "skipped": stats.skipped,
+           "existing": existing, "period_count": len(periods), "ranges": (4, 8, 12, 26, 52)}
+    return render(request, "early_warning/rule_test.html", ctx)

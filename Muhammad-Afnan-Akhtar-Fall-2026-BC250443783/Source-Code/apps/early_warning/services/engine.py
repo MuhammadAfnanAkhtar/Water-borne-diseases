@@ -162,6 +162,11 @@ def _summary_text(rule, district, period, observed, baseline, pct_change):
 
 def _create_or_update_alert(rule, district, period, observed, baseline, baseline_values, pct_change,
                             threshold_cases, is_demo, stats):
+    dry = getattr(stats, "dry_run", None)
+    if dry is not None:  # rule test: record what would fire, change nothing
+        dry.append({"period": period, "district": district, "observed": observed,
+                    "baseline": _f(baseline), "pct": _f(pct_change), "threshold": _f(threshold_cases)})
+        return
     key = make_dedup_key(rule, district.pk, period)
     now = timezone.now()
     evidence = {
@@ -231,6 +236,15 @@ def _create_or_update_alert(rule, district, period, observed, baseline, baseline
     except IntegrityError:  # another process created it first – fine, idempotent
         return
     stats.created += 1
+
+
+def dry_run_rule(rule, periods):
+    """Evaluate one rule over the given periods WITHOUT creating or changing any alert or notification."""
+    stats = _Stats()
+    stats.dry_run = []
+    for period in periods:
+        evaluate_rule_for_period(rule, period, stats)
+    return stats.dry_run, stats
 
 
 def run_evaluation(*, triggered_by=None, trigger="manual", periods=None, include_open=False, last_n=None, rules=None):

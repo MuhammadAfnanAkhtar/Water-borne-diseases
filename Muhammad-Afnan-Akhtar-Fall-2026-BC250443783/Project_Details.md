@@ -44,6 +44,8 @@ The platform focuses on early detection of water-borne disease outbreaks (e.g., 
 - [x] Analytics: dashboard, trends, district comparison, reporting completeness, Pakistan map (20 zones including Gilgit-Baltistan and AJ&K)
 - [x] In-app notifications, append-only audit log, CSV / Excel / PDF exports
 - [x] Pakistan seed data: 7 regions, 32 districts, 10 notifiable diseases, synthetic weekly reports with injected outbreaks
+- [x] Weekly entry (all diseases for one facility in one screen), review queue with bulk approve and "unusual count" flags, district profile pages, alert board, alert-rule dry run, system settings, global search across districts, facilities, diseases, alerts, reports and users, and an in-app user guide
+- [x] Responsive layout checked from 320 px to 1920 px; QA report with pass/fail per module in `Source-Code/docs/QA_TEST_REPORT.md` (126 browser tests of the clickable preview passed; the Django app itself has not been run by the author of the report)
 - [x] Automated tests written (`apps/core/tests.py`: engine, workflow, scoping, page smoke tests, exports). Run `python manage.py test`.
 
 ## 4. Pakistan Context
@@ -56,7 +58,7 @@ Provinces and regions: Punjab, Sindh, Khyber Pakhtunkhwa, Balochistan, Islamabad
 cd Source-Code
 pip install -r requirements.txt
 cp .env.example .env
-python manage.py makemigrations accounts locations diseases surveillance early_warning notifications audit
+python manage.py makemigrations core accounts locations diseases surveillance early_warning notifications audit
 python manage.py migrate
 python manage.py seed_demo_data
 python manage.py runserver
